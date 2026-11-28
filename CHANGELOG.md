@@ -4,6 +4,28 @@ Each release is an annotated tag (`v0.x.0`, or `v0.x.y` for a release of
 fixes only) whose message is the entry below. Versions before 1.0 may change
 the suite API; every entry says whether existing suites need to change.
 
+## 0.2.0
+
+hamr builds with Kiln. Existing suites don't need to change.
+
+- hamr builds with [Kiln](https://github.com/odd-fish-society/kiln) 0.4 or
+  later (`kiln build hamr`), which fetches Luau and cluau at their pins into
+  the checkout's `.kiln/` folder. `hamr/test` is the C++ test library's Kiln
+  module. The CMake build stays, at the same pins, for those who don't use
+  Kiln; its examples build in `build-cmake/`, because `build/` holds the Kiln
+  targets.
+- The embedded standard library is one table in the layout Kiln's embed rule
+  writes; `cmake/embed.cmake` writes the same table.
+- The version is in `src/version.h`, which CMake reads.
+- hamr's own suite builds hamr with Kiln (`kilnConfig`, `kilnArgs`), or with
+  CMake (`--set builder=cmake`, in `build-cmake/suite`).
+- CI runs the suite with gcc, Clang and ASan + UBSan on Kiln, plus one job on
+  CMake; releases are built with Kiln.
+- cluau is fetched from its new home, `github.com/odd-fish-society/cluau`, at
+  the commit its `v0.5.0` tag names now. The commit hamr pinned before is on no
+  branch any more, so a fresh CMake build couldn't check it out; the code is
+  the same.
+
 ## 0.1.0
 
 The first release.
