@@ -1,0 +1,29 @@
+// hamr's Kiln workspace. Luau and cluau are dependencies: Kiln fetches them at
+// the commits below into .kiln/store and links them at .kiln/deps/<name>
+// (`--dependency luau=<dir>` builds against your own checkout instead).
+// CMakeLists.txt pins the same commits for the CMake build.
+//
+//     kiln build hamr              the runner, at .kiln/out/linux-release/bin/hamr
+//     .kiln/out/linux-release/bin/hamr run    its own suite (hamr.cluau)
+
+workspace "hamr" {
+    kiln_version = ">=0.4",
+    pools = { link = 1 },
+    strict_globs = true,
+    cpp_std = "c++20",
+    c_std = "c11",
+    default_config = "release",
+    system_libs = { "dl", "m" },
+}
+
+// Luau 0.688.
+dependency "luau" {
+    git = "https://github.com/luau-lang/luau.git",
+    commit = "0afee00064945abbeb6e6ef2b87633564c54e176",
+}
+
+// cluau 0.5.0.
+dependency "cluau" {
+    git = "https://github.com/odd-fish-society/cluau.git",
+    commit = "468271ed3e3abfa7cf5ec81c0cf5fd17e2b9fad4",
+}

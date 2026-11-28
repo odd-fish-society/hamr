@@ -1,5 +1,5 @@
-# A release for each version tag (vX.Y.Z): hamr built and its own suite run
-# on Linux, packaged with the licence, the README, the changelog, the
+# A release for each version tag (vX.Y.Z): hamr built with Kiln and its own
+# suite run on Linux, packaged with the licence, the README, the changelog, the
 # reference and the C++ test library's header, and published as a GitHub
 # release whose notes are the tag's message. An existing tag is released
 # again by running the workflow by hand with its name.
@@ -30,45 +30,32 @@ jobs:
         with:
           ref: ${{ env.TAG }}
 
-      - name: The pinned cluau commit
-        id: pins
-        run: echo "cluau=$(sed -n 's/^set(HAMR_CLUAU_COMMIT \([0-9a-f]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_OUTPUT"
-
-      - name: Check out cluau
-        uses: actions/checkout@v5
+      - uses: odd-fish-society/kiln/.github/actions/setup-kiln@v0.4.0
         with:
-          repository: Aosiee/cluau
-          ref: ${{ steps.pins.outputs.cluau }}
-          path: external/cluau
+          version: 0.4.0
 
       # The C++ runtime is linked in, so the binary runs on any glibc Linux
       # at least as new as the runner's.
       - name: Build
-        run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHAMR_CLUAU_DIR="$GITHUB_WORKSPACE/external/cluau" \
-            "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc"
-          cmake --build build -j "$(nproc)"
+        run: kiln build hamr hamr_sample_cases --feature static_runtime=1 -j "$(nproc)" --progress plain
 
       # The tag names the version the binary reports.
       - name: Check the tag against the version
         run: |
-          version=$(./build/hamr --version | sed -n 's/^hamr \([0-9.]*\)$/\1/p')
+          version=$(./.kiln/out/linux-release/bin/hamr --version | sed -n 's/^hamr \([0-9.]*\)$/\1/p')
           if [ "v$version" != "$TAG" ]; then
             echo "the tag is $TAG, but hamr --version says $version"
             exit 1
           fi
 
       - name: Suite
-        run: >
-          ./build/hamr run
-          --set cluauDir="$GITHUB_WORKSPACE/external/cluau"
-          --set luauDir="$GITHUB_WORKSPACE/build/_deps/luau-src"
+        run: ./.kiln/out/linux-release/bin/hamr run --set kilnArgs="--feature static_runtime=1"
 
       - name: Package
         run: |
           dir="hamr-$TAG-linux-x86_64"
           mkdir -p "$dir/include/hamr"
-          cp build/hamr LICENSE README.md CHANGELOG.md docs/reference.md "$dir/"
+          cp .kiln/out/linux-release/bin/hamr LICENSE README.md CHANGELOG.md docs/reference.md "$dir/"
           cp include/hamr/test.h "$dir/include/hamr/"
           tar -czf "$dir.tar.gz" "$dir"
 

@@ -2,8 +2,10 @@
 // script here, run its unit checks, and run each sample suite with the new
 // binary, checking what the sample's report says.
 //
-//     hamr run                       (with any hamr; it builds and tests build/suite/hamr)
+//     hamr run                       (with any hamr; it builds hamr with Kiln and tests that)
+//     hamr run --set kilnArgs="--tool cxx=clang++ --tool cc=clang"   (extra kiln build arguments)
 //     hamr run --set luauDir=<dir> --set cluauDir=<dir>   (build against local checkouts)
+//     hamr run --set builder=cmake   (build with CMake instead, in build-cmake/suite)
 
 const hamr = require("@hamr")
 const reportLib = require("@hamr/report")
@@ -13,21 +15,49 @@ type StepResult = hamr.StepResult
 type Context = hamr.Context
 
 const suite = hamr.suite("hamr", { budgets = { fast = 120 } })
-const buildDir = suite:var("buildDir", "build/suite")
+const builder = suite:var("builder", "kiln")
+const kiln = suite:var("kiln", "kiln")
+const kilnConfig = suite:var("kilnConfig", "release")
+const kilnArgs = suite:var("kilnArgs", "")
+const cmakeDir = suite:var("buildDir", "build-cmake/suite")
 const luauDir = suite:var("luauDir", "")
 const cluauDir = suite:var("cluauDir", "")
-const bin = buildDir .. "/hamr"
+const binDir = if (builder == "cmake") cmakeDir else `.kiln/out/linux-{kilnConfig}/bin`
+const bin = binDir .. "/hamr"
 
 suite:step("build", {
-	doc = "Configures and builds hamr in its own build directory.",
+	doc = "Builds hamr and the sample suite, with Kiln or (builder=cmake) CMake.",
 	resources = { exclusive = true },
 	timeout = 1800,
 	budget = 60,
-	paths = { "src/**", "std/**", "types/**", "cmake/**", "CMakeLists.txt" },
+	paths = {
+		"src/**", "std/**", "types/**", "include/**", "tests/cpp/**",
+		"kiln.workspace.cluau", "build/**", "plugins/**", "cmake/**", "CMakeLists.txt",
+	},
 	run = function(ctx: Context) {
-		const configure = { "cmake", "-S", ".", "-B", buildDir, "-DCMAKE_BUILD_TYPE=Release" }
+		if (builder == "kiln") {
+			const argv = { kiln, "build", "hamr", "hamr_sample_cases", "--config", kilnConfig, "-j", tostring(host.cores()), "--progress", "plain" }
+			for (word in string.gmatch(kilnArgs, "%S+")) {
+				table.insert(argv, word)
+			}
+			if (luauDir != "") {
+				table.insert(argv, "--dependency")
+				table.insert(argv, "luau=" .. luauDir)
+			}
+			if (cluauDir != "") {
+				table.insert(argv, "--dependency")
+				table.insert(argv, "cluau=" .. cluauDir)
+			}
+			ctx:run(argv)
+			return
+		}
+		if (builder != "cmake") {
+			ctx:fail(`builder is {builder}; it must be kiln or cmake`)
+			return
+		}
+		const configure = { "cmake", "-S", ".", "-B", cmakeDir, "-DCMAKE_BUILD_TYPE=Release" }
 		const ninja = host.capture({ "ninja", "--version" })
-		if (ninja == 0 && !host.exists(host.join(ctx.root, buildDir, "Makefile"))) {
+		if (ninja == 0 && !host.exists(host.join(ctx.root, cmakeDir, "Makefile"))) {
 			table.insert(configure, "-GNinja")
 		}
 		if (luauDir != "") {
@@ -37,7 +67,7 @@ suite:step("build", {
 			table.insert(configure, "-DHAMR_CLUAU_DIR=" .. cluauDir)
 		}
 		ctx:run(configure)
-		ctx:run({ "cmake", "--build", buildDir, "-j", tostring(host.cores()) })
+		ctx:run({ "cmake", "--build", cmakeDir, "-j", tostring(host.cores()) })
 	},
 })
 
@@ -95,7 +125,7 @@ suite:step("test-library", {
 	budget = 15,
 	resources = { cpu = 2 },
 	run = function(ctx: Context) {
-		const sample = host.join(ctx.root, buildDir, "hamr_sample_cases")
+		const sample = host.join(ctx.root, binDir, "hamr_sample_cases")
 		const out = host.join(ctx.out, "test-library")
 		const marker = host.join(out, "flaky.marker")
 		host.mkdir(out)

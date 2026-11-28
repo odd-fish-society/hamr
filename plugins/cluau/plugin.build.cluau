@@ -1,0 +1,25 @@
+// cluau, the dependency of that name: the translator and the strict rules
+// (cluau_check), which compile against Luau's analysis headers.
+
+plugin "cluau" {
+    public_deps = { "luau" },
+}
+
+c_library "cluau" {
+    sources = glob("dep:cluau/src/translate/*.cpp"),
+    includes = { "dep:cluau/include", "dep:cluau/src/translate" },
+    public_includes = { "dep:cluau/include" },
+    cpp_std = "c++17",
+}
+
+const lu = "dep:luau/"
+c_library "cluau_check" {
+    sources = glob("dep:cluau/src/check/*.cpp"),
+    includes = {
+        "dep:cluau/include",
+        lu .. "Analysis/include", lu .. "Ast/include", lu .. "Common/include",
+        lu .. "EqSat/include", lu .. "Config/include",
+    },
+    public_includes = { "dep:cluau/include" },
+    cpp_std = "c++17",
+}

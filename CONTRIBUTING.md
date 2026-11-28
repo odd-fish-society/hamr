@@ -21,8 +21,9 @@ commit, and `dev` and `main` only fast-forward.
 ## Landing a stream
 
 1. Rebase the stream onto the latest `dev`.
-2. Run the suite locally on it: `./build/hamr run` (see the Building
-   section of the README).
+2. Run the suite locally on it: `./.kiln/out/linux-release/bin/hamr run`
+   (see the Building section of the README). A change to the build lands in
+   both `plugins/` and `CMakeLists.txt`; CI's CMake job checks the second.
 3. Fast-forward `dev` to the stream and push `dev`.
 4. Delete the stream, locally and on GitHub if it was pushed.
 
@@ -34,7 +35,7 @@ else lands.
 When `dev` has gathered enough for a release:
 
 1. On `dev`, make one commit named `Changelog: 0.x.y` that sets the
-   version in `CMakeLists.txt` (`project(hamr VERSION 0.x.y ...)`) and adds
+   version in `src/version.h` (CMake reads it from there) and adds
    the release's entry to the top of `CHANGELOG.md`. A release that changes
    or adds to the suite API or the C++ test library raises the minor
    version; one with fixes only raises the patch.

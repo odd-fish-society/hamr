@@ -1,0 +1,5 @@
+// The runner.
+target "hamr" {
+    platforms = { "linux" },
+    link = { "hamr/runner" },
+}

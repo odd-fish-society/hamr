@@ -75,18 +75,33 @@ in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Building
 
-hamr needs CMake 3.24, a C++20 compiler and Linux. It builds its own copy of
-Luau and cluau, fetched at the commits pinned in `CMakeLists.txt`, or the
-checkouts you name:
+hamr builds with [Kiln](https://github.com/odd-fish-society/kiln) 0.4 or
+later, a C++20 compiler and Linux. Kiln fetches Luau and cluau at the commits
+pinned in `kiln.workspace.cluau` into the checkout's own `.kiln/` folder:
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-./build/hamr --version
+kiln build hamr
+./.kiln/out/linux-release/bin/hamr --version
+```
+
+`kiln build hamr --dependency luau=<luau checkout> --dependency cluau=<cluau checkout>`
+builds against your own checkouts instead. The configs are `release` (the
+default), `dev` and `dev-asan-ubsan` (`--config dev`); Clang is
+`--tool cxx=clang++ --tool cc=clang`.
+
+### With CMake
+
+If you don't use Kiln, CMake 3.24 builds the same binary at the same pins
+(fetched into the build folder), or against the checkouts you name:
+
+```bash
+cmake -S . -B build-cmake -DCMAKE_BUILD_TYPE=Release
+cmake --build build-cmake -j
+./build-cmake/hamr --version
 ```
 
 ```bash
-cmake -S . -B build -DHAMR_LUAU_DIR=<luau checkout> -DHAMR_CLUAU_DIR=<cluau checkout>
+cmake -S . -B build-cmake -DHAMR_LUAU_DIR=<luau checkout> -DHAMR_CLUAU_DIR=<cluau checkout>
 ```
 
 ## A suite
@@ -150,8 +165,8 @@ rules, the report schema and the host API.
 
 ## Testing hamr
 
-hamr tests itself: `hamr run` here builds a fresh hamr in `build/suite`,
-type-checks the library and every suite, runs the unit checks, and runs each
+hamr tests itself: `hamr run` here builds hamr with Kiln (or, with
+`--set builder=cmake`, with CMake in `build-cmake/suite`), type-checks the library and every suite, runs the unit checks, and runs each
 sample suite in `tests/suites/` with the new binary, checking what it
 reports.
 

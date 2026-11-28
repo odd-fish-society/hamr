@@ -1,2 +1,8 @@
+# CMake build folders. build/ holds the Kiln targets and flags (build/*.cluau);
+# anything else there is an older CMake build.
 /build*/
+!/build/
+/build/*
+!/build/*.cluau
 .hamr/
+.kiln/

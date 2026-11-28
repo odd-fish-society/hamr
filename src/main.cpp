@@ -3,6 +3,7 @@
 // prints or decides is the library's; this file only starts it.
 
 #include "host.h"
+#include "version.h"
 
 #include <chrono>
 #include <cstdio>
@@ -186,7 +187,7 @@ int main(int argc, char** argv) {
     lua_callbacks(L)->interrupt = Interrupt;
     lua_newtable(L);
     SetFunction(L, "setDeadline", SetDeadline);
-    lua_pushstring(L, HAMR_VERSION);
+    lua_pushstring(L, kVersion);
     lua_setfield(L, -2, "version");
     OpenProc(L);
     OpenFs(L);

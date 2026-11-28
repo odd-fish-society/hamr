@@ -1,0 +1,6 @@
+// The sample suite hamr's own suite runs.
+target "hamr_sample_cases" {
+    platforms = { "linux" },
+    enable_plugins = { "hamr_samples" },
+    link = { "hamr_samples/sample_cases" },
+}

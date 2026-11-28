@@ -6,19 +6,12 @@
 #include <sstream>
 
 #include "cluau/cluau.h"
+#include "hamr_std.embed.h"
 #include "lua.h"
 #include "luacode.h"
 #include "lualib.h"
 
 namespace hamr {
-
-struct EmbeddedFile {
-    std::string_view Name;
-    const unsigned char* Data;
-    std::size_t Size;
-};
-extern const EmbeddedFile kEmbeddedFiles[];
-extern const std::size_t kEmbeddedFileCount;
 
 namespace {
 
@@ -38,9 +31,9 @@ std::optional<std::string> ReadFile(const fs::path& path) {
 }
 
 std::optional<std::string> Embedded(std::string_view file) {
-    for (std::size_t i = 0; i < kEmbeddedFileCount; i++)
-        if (kEmbeddedFiles[i].Name == file)
-            return std::string(reinterpret_cast<const char*>(kEmbeddedFiles[i].Data), kEmbeddedFiles[i].Size);
+    for (std::size_t i = 0; i < hamr_std_count; i++)
+        if (file == hamr_std_files[i].name)
+            return std::string(reinterpret_cast<const char*>(hamr_std_files[i].data), hamr_std_files[i].size);
     return std::nullopt;
 }
 
@@ -66,8 +59,8 @@ std::vector<std::string> StdModuleNames() {
             if (entry.path().extension() == ".cluau")
                 names.push_back(std::string(kStdPrefix) + entry.path().stem().string());
     } else {
-        for (std::size_t i = 0; i < kEmbeddedFileCount; i++) {
-            std::string_view file = kEmbeddedFiles[i].Name;
+        for (std::size_t i = 0; i < hamr_std_count; i++) {
+            std::string_view file = hamr_std_files[i].name;
             if (file.size() > 6 && file.substr(file.size() - 6) == ".cluau")
                 names.push_back(std::string(kStdPrefix) + std::string(file.substr(0, file.size() - 6)));
         }

@@ -1,9 +1,10 @@
-# Builds hamr, then has it run its own suite: a second build of itself, the
-# type checks, the unit checks and every sample suite. The report is kept as
-# an artifact.
+# Builds hamr with Kiln, then has it run its own suite: the build again (a
+# no-op), the type checks, the unit checks and every sample suite. One job
+# builds and runs the suite with CMake instead, so the CMake build can't
+# break unnoticed. The reports are kept as artifacts.
 #
-# cluau is checked out at the commit CMakeLists.txt pins and handed to both
-# builds, so neither fetches it.
+# Kiln fetches Luau and cluau at the commits kiln.workspace.cluau pins; the
+# setup-kiln action caches them between runs.
 name: Linux
 
 # dev is where streams land and every push is checked. main moves only to a
@@ -21,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  suite:
+  kiln:
     name: ${{ matrix.name }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -29,8 +30,40 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: gcc, cxx: g++ }
-          - { name: clang, cxx: clang++ }
+          - { name: gcc, config: release, args: '' }
+          - { name: clang, config: release, args: '--tool cxx=clang++ --tool cc=clang' }
+          - { name: ASan + UBSan, config: dev-asan-ubsan, args: '' }
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: odd-fish-society/kiln/.github/actions/setup-kiln@v0.4.0
+        id: kiln
+        with:
+          version: 0.4.0
+
+      - name: Check the manifests
+        run: kiln check --defs "$(dirname "${{ steps.kiln.outputs.kiln }}")/../types/build.d.luau"
+
+      - name: Build
+        run: kiln build hamr hamr_sample_cases --config ${{ matrix.config }} ${{ matrix.args }} -j "$(nproc)" --progress plain
+
+      - name: Suite
+        run: >
+          ./.kiln/out/linux-${{ matrix.config }}/bin/hamr run
+          --set kilnConfig=${{ matrix.config }}
+          --set kilnArgs="${{ matrix.args }}"
+
+      - name: Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hamr-report-${{ matrix.name == 'ASan + UBSan' && 'asan-ubsan' || matrix.name }}
+          path: .hamr/latest.json
+
+  cmake:
+    name: CMake (gcc)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -41,30 +74,28 @@ jobs:
       - name: Check out cluau
         uses: actions/checkout@v5
         with:
-          repository: Aosiee/cluau
+          repository: odd-fish-society/cluau
           ref: ${{ steps.pins.outputs.cluau }}
           path: external/cluau
 
       - name: Build
         run: |
-          ${{ matrix.cxx }} --version
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
+          cmake -S . -B build-cmake -DCMAKE_BUILD_TYPE=Release \
             -DHAMR_CLUAU_DIR="$GITHUB_WORKSPACE/external/cluau"
-          cmake --build build -j "$(nproc)"
+          cmake --build build-cmake -j "$(nproc)"
 
-      # The suite builds hamr again, against the same checkouts (the first
-      # build fetched Luau into build/_deps).
+      # The suite builds hamr again with CMake, against the same checkouts
+      # (the first build fetched Luau into build-cmake/_deps).
       - name: Suite
-        env:
-          CXX: ${{ matrix.cxx }}
         run: >
-          ./build/hamr run
+          ./build-cmake/hamr run
+          --set builder=cmake
           --set cluauDir="$GITHUB_WORKSPACE/external/cluau"
-          --set luauDir="$GITHUB_WORKSPACE/build/_deps/luau-src"
+          --set luauDir="$GITHUB_WORKSPACE/build-cmake/_deps/luau-src"
 
       - name: Report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hamr-report-${{ matrix.name }}
+          name: hamr-report-cmake
           path: .hamr/latest.json

@@ -1,0 +1,16 @@
+// The sample C++ suite hamr's own suite runs through `hamr test`. Off unless
+// a target asks for it, so the runner's target never builds it.
+
+const flags = require "build/flags"
+
+plugin "hamr_samples" {
+    enabled_by_default = false,
+    public_deps = { "hamr" },
+}
+
+module "sample_cases" {
+    sources = { "../../tests/cpp/sample_cases.cpp" },
+    deps = { private = { "hamr/test" } },
+    flags = flags.flags,
+    public_link_flags = flags.link_flags,
+}

@@ -224,8 +224,8 @@ one available; `adapter = "<name>"` also loads `@hamr/test_<name>`.
 
 ### hamr's C++ library: `hamr/test.h`
 
-One header, C++17, the standard library only (`include/hamr/test.h`; CMake
-target `hamr::test`).
+One header, C++17, the standard library only (`include/hamr/test.h`; the
+Kiln module `hamr/test`, the CMake target `hamr::test`).
 
 - `TEST_CASE("name")`, with decorators: `* hamr::test::timeout(s)`,
   `* hamr::test::skip()`, `* hamr::test::tags("...")`.
