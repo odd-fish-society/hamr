@@ -22,8 +22,8 @@ dependency "luau" {
     commit = "0afee00064945abbeb6e6ef2b87633564c54e176",
 }
 
-// cluau 0.5.0.
+// cluau 0.35.0.
 dependency "cluau" {
     git = "https://github.com/odd-fish-society/cluau.git",
-    commit = "468271ed3e3abfa7cf5ec81c0cf5fd17e2b9fad4",
+    commit = "3d0167612e8ef566191820b3407e94056893dc8f",
 }

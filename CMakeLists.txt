@@ -24,7 +24,7 @@ endif()
 set(HAMR_LUAU_DIR "" CACHE PATH "A Luau checkout to build against (default: fetch the pinned commit)")
 set(HAMR_CLUAU_DIR "" CACHE PATH "A cluau checkout to build against (default: fetch the pinned commit)")
 set(HAMR_LUAU_COMMIT 0afee00064945abbeb6e6ef2b87633564c54e176)  # Luau 0.688
-set(HAMR_CLUAU_COMMIT 468271ed3e3abfa7cf5ec81c0cf5fd17e2b9fad4) # cluau 0.5.0 (v0.5.0)
+set(HAMR_CLUAU_COMMIT 3d0167612e8ef566191820b3407e94056893dc8f) # cluau 0.35.0 (v0.35.0)
 
 include(FetchContent)
 if(NOT HAMR_LUAU_DIR)
