@@ -4,6 +4,17 @@ Each release is an annotated tag (`v0.x.0`, or `v0.x.y` for a release of
 fixes only) whose message is the entry below. Versions before 1.0 may change
 the suite API; every entry says whether existing suites need to change.
 
+## 0.2.1
+
+The runner in a plugin of its own. Existing suites don't need to change; a
+Kiln target that links the runner names `hamr_runner/runner`.
+
+- The runner is the `hamr_runner` plugin's `runner` module, which the `hamr`
+  target enables together with Luau and cluau. The `hamr` plugin holds only
+  the C++ test library (`hamr/test`), depends on nothing and is off unless a
+  target enables it, so a workspace that builds hamr's as part of itself
+  (Kiln 0.5) builds the runner only for the `hamr` target.
+
 ## 0.2.0
 
 hamr builds with Kiln. Existing suites don't need to change.
