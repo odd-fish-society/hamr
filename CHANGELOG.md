@@ -4,6 +4,18 @@ Each release is an annotated tag (`v0.x.0`, or `v0.x.y` for a release of
 fixes only) whose message is the entry below. Versions before 1.0 may change
 the suite API; every entry says whether existing suites need to change.
 
+## 0.2.2
+
+hamr uses cluau 0.35.0. The suite API is unchanged.
+
+- Suites, the modules they require and `hamr exec` scripts are translated
+  by cluau 0.35.0, and `hamr check` uses its strict rules. Before, hamr
+  used cluau 0.5.0. A suite now has every language feature and fix from
+  the releases in between. Some code those releases refuse is refused here
+  too: see cluau's changelog for what may need a change, mainly the
+  stricter checks in 0.35.0.
+- Luau stays at 0.688.
+
 ## 0.2.1
 
 The runner in a plugin of its own. Existing suites don't need to change; a
