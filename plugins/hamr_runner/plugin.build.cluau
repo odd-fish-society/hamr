@@ -1,0 +1,23 @@
+// The runner, with its standard library and the host's type declarations
+// compiled in. Off unless a target enables it (the `hamr` target does), so a
+// workspace using only the test library never builds Luau and cluau for it.
+
+const flags = require "build/flags"
+
+plugin "hamr_runner" {
+    enabled_by_default = false,
+    public_deps = { "luau", "cluau" },
+}
+
+module "runner" {
+    sources = glob("../../src/*.cpp"),
+    private_includes = { "../../src" },
+    deps = { private = {
+        "cluau/cluau", "cluau/cluau_check",
+        "luau/luau_vm", "luau/luau_compiler", "luau/luau_analysis",
+        "luau/luau_ast", "luau/luau_config", "luau/luau_eqsat",
+    } },
+    embed = { name = "hamr_std", files = { glob("../../std/*.cluau"), "../../types/host.d.luau" } },
+    flags = flags.flags,
+    public_link_flags = flags.link_flags,
+}

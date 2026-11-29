@@ -1,5 +1,6 @@
 // The runner.
 target "hamr" {
     platforms = { "linux" },
-    link = { "hamr/runner" },
+    enable_plugins = { "hamr_runner", "luau", "cluau" },
+    link = { "hamr_runner/runner" },
 }
