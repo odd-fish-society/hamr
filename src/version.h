@@ -7,7 +7,7 @@ namespace hamr {
 
 inline constexpr int kVersionMajor = 0;
 inline constexpr int kVersionMinor = 2;
-inline constexpr int kVersionPatch = 2;
-inline constexpr const char* kVersion = "0.2.2";
+inline constexpr int kVersionPatch = 3;
+inline constexpr const char* kVersion = "0.2.3";
 
 } // namespace hamr

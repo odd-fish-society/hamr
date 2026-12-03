@@ -4,6 +4,19 @@ Each release is an annotated tag (`v0.x.0`, or `v0.x.y` for a release of
 fixes only) whose message is the entry below. Versions before 1.0 may change
 the suite API; every entry says whether existing suites need to change.
 
+## 0.2.3
+
+A fix. The suite API is unchanged; suites don't need to change.
+
+- `host.freePort` hands out a port below the system's ephemeral range (read
+  from `/proc/sys/net/ipv4/ip_local_port_range`; 32768 when the system does
+  not say), checked free by binding it, and never the same port twice in
+  one run. It used to bind port 0, which returns a port from the ephemeral
+  range: any process's outgoing socket could take it before the server
+  meant for it bound it, so a step that started a server on it failed now
+  and then on a busy machine. Processes running side by side start their
+  search at different points.
+
 ## 0.2.2
 
 hamr uses cluau 0.35.0. The suite API is unchanged.
