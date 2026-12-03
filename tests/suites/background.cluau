@@ -18,6 +18,22 @@ suite:step("server", {
 		if (port <= 0) {
 			ctx:fail("no free port")
 		}
+		// Never the same port twice, and none from the ephemeral range.
+		const second = host.freePort("udp")
+		const tcp = host.freePort("tcp")
+		if (second == port || tcp == port || tcp == second) {
+			ctx:fail(`a port was handed out twice ({port}, {second}, {tcp})`)
+		}
+		const range = host.read("/proc/sys/net/ipv4/ip_local_port_range")
+		let low = 32768
+		if (range != nil) {
+			low = tonumber(string.match(range, "^%s*(%d+)") || "") || 32768
+		}
+		for (_, p in { port, second, tcp }) {
+			if (p >= low) {
+				ctx:fail(`port {p} lies in the ephemeral range (from {low})`)
+			}
+		}
 		const env = ctx:run({ "sh", "-c", "test -z \"$HAMR_UNSET_ME\"" }, { env = {}, unset = { "HAMR_UNSET_ME" } })
 		if (env.code != 0) {
 			ctx:fail("an unset variable reached the process")

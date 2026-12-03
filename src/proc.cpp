@@ -5,13 +5,16 @@
 
 #include "host.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <cmath>
+#include <cstdio>
 #include <csignal>
 #include <cstring>
 #include <fcntl.h>
 #include <arpa/inet.h>
 #include <map>
+#include <set>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/resource.h>
@@ -365,27 +368,68 @@ int Capture(lua_State* L) {
     return 2;
 }
 
-// host.freePort(kind?) -> a port on 127.0.0.1 nothing listens on now
-// ("udp", the default, or "tcp").
-int FreePort(lua_State* L) {
-    std::string kind = lua_isstring(L, 1) ? lua_tostring(L, 1) : "udp";
-    int fd = socket(AF_INET, kind == "tcp" ? SOCK_STREAM : SOCK_DGRAM, 0);
+// The ports host.freePort hands out lie below the system's ephemeral range,
+// the range the kernel draws a client socket's port from - a port taken from
+// it (what binding port 0 returns) can be claimed by any process's outgoing
+// socket between this call and the server's bind. The range's start comes
+// from /proc where the system says; 32768 (Linux's default, below macOS's
+// 49152) otherwise.
+int EphemeralRangeStart() {
+    int start = 32768;
+    if (FILE* file = fopen("/proc/sys/net/ipv4/ip_local_port_range", "r")) {
+        int low = 0, high = 0;
+        if (fscanf(file, "%d %d", &low, &high) == 2 && low > 1024)
+            start = low;
+        fclose(file);
+    }
+    return start;
+}
+
+// True when `port` binds on 127.0.0.1 now (nothing holds it).
+bool PortIsFree(int type, int port) {
+    int fd = socket(AF_INET, type, 0);
     if (fd < 0)
-        luaL_error(L, "host.freePort: no socket");
+        return false;
     sockaddr_in addr = {};
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    addr.sin_port = 0;
-    socklen_t length = sizeof(addr);
-    if (bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 ||
-        getsockname(fd, reinterpret_cast<sockaddr*>(&addr), &length) != 0) {
-        close(fd);
-        luaL_error(L, "host.freePort: cannot bind");
-    }
-    int port = ntohs(addr.sin_port);
+    addr.sin_port = htons((uint16_t)port);
+    const bool free = bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0;
     close(fd);
-    lua_pushinteger(L, port);
-    return 1;
+    return free;
+}
+
+// The ports this process handed out: never the same one twice, so two steps
+// starting servers at once get different ports even before either binds.
+std::set<int>& HandedOutPorts() {
+    static std::set<int> ports;
+    return ports;
+}
+
+// host.freePort(kind?) -> a port on 127.0.0.1 nothing listens on now
+// ("udp", the default, or "tcp"), below the ephemeral range and not handed
+// out before by this process. Processes running side by side start their
+// search at different points (by process id).
+int FreePort(lua_State* L) {
+    std::string kind = lua_isstring(L, 1) ? lua_tostring(L, 1) : "udp";
+    const int type = kind == "tcp" ? SOCK_STREAM : SOCK_DGRAM;
+    constexpr int kLowest = 10000;
+    const int end = std::min(EphemeralRangeStart(), 65536);
+    if (end - kLowest < 1000)
+        luaL_error(L, "host.freePort: the ephemeral range starts at %d, leaving no ports below it", end);
+    const int count = end - kLowest;
+    const int first = (int)((unsigned)getpid() * 2654435761u % (unsigned)count);
+    std::set<int>& handedOut = HandedOutPorts();
+    for (int i = 0; i < count; ++i) {
+        const int port = kLowest + (first + i) % count;
+        if (handedOut.count(port) != 0 || !PortIsFree(type, port))
+            continue;
+        handedOut.insert(port);
+        lua_pushinteger(L, port);
+        return 1;
+    }
+    luaL_error(L, "host.freePort: every port from %d to %d is taken", kLowest, end - 1);
+    return 0;
 }
 
 } // namespace

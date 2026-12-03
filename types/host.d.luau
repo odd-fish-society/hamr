@@ -47,7 +47,9 @@ declare host: {
     running: () -> number,
     interrupted: () -> boolean,
     capture: (argv: { string }, cwd: string?) -> (number, string),
-    -- A port nothing listens on now ("udp" or "tcp" on 127.0.0.1).
+    -- A port nothing listens on now ("udp" or "tcp" on 127.0.0.1), below the
+    -- system's ephemeral range (no outgoing socket can take it) and never one
+    -- this process handed out before.
     freePort: (kind: string?) -> number,
 
     -- Files and paths.
