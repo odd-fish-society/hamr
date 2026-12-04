@@ -15,6 +15,20 @@ hamr uses Luau 0.748 and cluau 0.36.1. The suite API is unchanged.
   plugin builds the runner against that one, which must be 0.748 or newer.
 - The `luau` wrapper plugin follows Luau's libraries: `luau_common` and
   `luau_bytecode` are new, `luau_eqsat` is gone (Luau removed it).
+- `hamr.checks.references(suite, name, spec)`: a step checking that no
+  tracked file points at material outside the repository. The repository's
+  rule (`markers`, `lineFindings`, `rewrite`) runs over every line of every
+  tracked file (`git ls-files`), less an exemption file's path prefixes and
+  allowed lines; a shrink-only baseline (`<count><TAB><path>`) holds what is
+  left to fix. `--set <name>.prune=1` lowers it, `<name>.init=1` writes it,
+  and `<name>.history=<rev>` checks every commit reachable from a revision
+  instead of the tree (`git grep -E <prefilter>`, then the rule).
+- The docs are built with Lantern (`docs.cluau`): the reference (now
+  `docs/manual/reference.md`, which names every command, option and test
+  macro - `lantern check` fails when it misses one), and pages read from
+  `include/hamr/test.h`, the `std/` modules, `types/host.d.luau` and `hamr
+  help`. CI runs `lantern check`; each release attaches the docs database
+  and publishes the site to GitHub Pages.
 
 ## 0.2.3
 

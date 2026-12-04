@@ -1,7 +1,8 @@
 # A release for each version tag (vX.Y.Z): hamr built with Kiln and its own
 # suite run on Linux, packaged with the licence, the README, the changelog, the
-# reference and the C++ test library's header, and published as a GitHub
-# release whose notes are the tag's message. An existing tag is released
+# reference and the C++ test library's header, its docs built with Lantern
+# (the database attached, the site published to GitHub Pages), and published
+# as a GitHub release whose notes are the tag's message. An existing tag is released
 # again by running the workflow by hand with its name.
 name: Release
 
@@ -55,14 +56,33 @@ jobs:
         run: |
           dir="hamr-$TAG-linux-x86_64"
           mkdir -p "$dir/include/hamr"
-          cp .kiln/out/linux-release/bin/hamr LICENSE README.md CHANGELOG.md docs/reference.md "$dir/"
+          cp .kiln/out/linux-release/bin/hamr LICENSE README.md CHANGELOG.md docs/manual/reference.md "$dir/"
           cp include/hamr/test.h "$dir/include/hamr/"
           tar -czf "$dir.tar.gz" "$dir"
+
+      # The docs (Lantern): the gate, the database (attached to the release)
+      # and the site (published to GitHub Pages, versioned and as latest).
+      - uses: odd-fish-society/lantern/.github/actions/setup-lantern@v0.1.0
+        with:
+          version: 0.1.0
+
+      - name: Docs
+        run: |
+          lantern check --set hamr=./.kiln/out/linux-release/bin/hamr
+          lantern build --set hamr=./.kiln/out/linux-release/bin/hamr --out "hamr-$TAG.docs.json"
+          lantern render --set hamr=./.kiln/out/linux-release/bin/hamr --out site
+
+      - uses: odd-fish-society/lantern/.github/actions/publish-site@v0.1.0
+        with:
+          site: site
+          version: ${{ env.TAG }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: linux-x86_64
-          path: hamr-*.tar.gz
+          path: |
+            hamr-*.tar.gz
+            hamr-*.docs.json
 
   release:
     needs: build

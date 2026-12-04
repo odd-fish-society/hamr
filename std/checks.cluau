@@ -102,7 +102,7 @@ local function scanText(spec: ReferencesSpec, rules: Rules, path: string, text: 
 	}
 	const allowed: { [string]: boolean } = {}
 	if (historic) {
-		for (_, m in spec.historyAllowed || {}) {
+		for (_, m in ipairs(spec.historyAllowed or {})) {
 			allowed[m] = true
 		}
 	}

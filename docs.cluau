@@ -1,0 +1,58 @@
+// hamr's documentation, built with Lantern (github.com/odd-fish-society/lantern):
+//
+//     lantern check                  the gate: links, pages, coverage, the reference's completeness
+//     lantern render --serve         the site, at http://127.0.0.1:8040/
+//
+// The reference is docs/manual/reference.md; the API pages come from
+// include/hamr/test.h (the C++ test library), std/*.cluau (the modules a
+// suite requires), types/host.d.luau (the host functions) and `hamr help`
+// (the commands and their options).
+
+const lantern = require("@lantern/project")
+const fs = require("@std/fs")
+
+const project = lantern.project("hamr", {
+	title = "hamr",
+	version = lantern.versionFrom("src/version.h"),
+	intro = "A test runner scripted in cluau: a project declares its checks once, in a `hamr.cluau` suite, and hamr runs them side by side, times every step and writes one report shape for every project.",
+})
+
+project:sections({
+	{ id = "reference", title = "Reference" },
+})
+project:pages("docs/manual/**/*.md")
+
+project:cpp({ headers = "include/hamr/test.h", plain = true })
+project:modules({
+	files = "std/*.cluau",
+	plain = true,
+	name = function(path: string): string {
+		const stem = string.match(path, "([^/]+)%.cluau$") :: string
+		return if (stem == "hamr") "@hamr" else `@hamr/{stem}`
+	},
+})
+project:declarations({ files = "types/host.d.luau", plain = true })
+project:commands({
+	tool = { lantern.var("hamr", "hamr") },
+	command = "^  hamr (%w[%w%-]*)(.-)  +(%S.*)$",
+	commandWrapped = "^  hamr (%w[%w%-]*)(.*)$",
+	options = "^(%w[%w%-]*) options:$",
+	option = "^  (%-[^ ].-)  +(%S.*)$",
+})
+
+project:coverage({ baseline = "docs/coverage.baseline.txt" })
+
+// The reference names every command, option and test macro hamr has: one
+// the producers read that the reference never mentions is a finding.
+const reference = fs.read("docs/manual/reference.md")
+project:rule("the reference is complete", function(e: lantern.Entry, report: (message: string) -> ()) {
+	if (e.kind != "command" && e.kind != "option" && e.kind != "macro") {
+		return
+	}
+	const name = e.name || ""
+	// A command reads as `hamr run`, an option as its flag.
+	const word = if (e.kind == "option") string.match(name, "%.(%-.+)$") || name else name
+	if (string.find(reference, word :: string, 1, true) == nil) {
+		report(`docs/manual/reference.md does not mention {word}`)
+	}
+})

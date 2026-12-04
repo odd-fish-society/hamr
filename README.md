@@ -160,7 +160,7 @@ Exit codes: 0 when everything passed, 1 when a step failed, timed out or was
 blocked, 2 for a usage or preflight error, 130 when interrupted (Ctrl-C
 ends the running steps and still writes the report).
 
-`docs/reference.md` describes the step fields, the scheduler, the findings
+`docs/manual/reference.md` describes the step fields, the scheduler, the findings
 rules, the report schema and the host API.
 
 ## Testing hamr

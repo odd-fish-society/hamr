@@ -1,3 +1,9 @@
+---
+title: Reference
+section: reference
+order: 0
+---
+
 # hamr reference
 
 ## Suites
@@ -98,6 +104,41 @@ When a step's process ends, what it started in its process group gets five
 seconds to finish (an app's crash watcher writing its report). Whatever is
 still running then is a `stray` warning, and hamr ends it.
 
+## The commands
+
+| Command | Does |
+|---|---|
+| `hamr run [suite.cluau] [options]` | runs a suite (default: the nearest `hamr.cluau`) |
+| `hamr list [suite.cluau]` | the suite's steps, their budgets and their recent times |
+| `hamr history [suite.cluau] [step]` | the recent runs, or one step's trend over them |
+| `hamr check [file.cluau ...]` | type-checks a suite (or files) under cluau's strict rules; `--std` checks hamr's own standard library |
+| `hamr exec <script.cluau> [args]` | runs a cluau script with hamr's modules (a module that returns a function is called with the arguments) |
+| `hamr validate <report.json> ...` | checks reports against the `hamr/1` schema |
+| `hamr test <binary> [options] [-- args]` | runs a test binary's cases side by side (see [Test cases](#test-cases)) |
+
+## Checks over the repository
+
+`hamr.checks.references(suite, name, spec)` declares a step checking that
+no tracked file points at material outside the repository: a planning
+note, a tracker id, a file kept only locally. What counts as such a pointer
+is the repository's own rule.
+
+| Field | Is |
+|---|---|
+| `markers(line, path)` | the markers a line carries (the first is named in its finding) |
+| `lineFindings(line, path)` | other findings of a line (a citation that names nothing), as messages |
+| `rewrite(line, path)` | the line as the rule reads it (a file that cites itself its own way) |
+| `exempt` | a file of path prefixes the check skips and `=<line>` lines allowed anywhere (`#` comments) |
+| `baseline` | the shrink-only baseline, `<count><TAB><path>` per line |
+| `prefilter` | the `git grep -E` pattern the history scan starts from |
+| `historyAllowed` | markers a past commit may carry |
+
+The step reads every tracked file (`git ls-files`), skips binary ones, and
+reports each pointing line of a file whose count is above its baseline row.
+`--set <name>.prune=1` lowers the baseline to what the files hold,
+`--set <name>.init=1` writes it once, and `--set <name>.history=<rev>`
+checks every commit reachable from `rev` instead of the tree.
+
 ## Choosing what runs
 
 `hamr run` takes the tier (`--tier`, default `fast`; a tier includes the
@@ -107,7 +148,8 @@ match a file changed in the working copy (jj: against `@-`; git: against
 `HEAD`, untracked files included; `--since <rev>` names another base; the
 nearest repository around the suite is the one asked). Then whatever a
 chosen step needs runs too, unless `--skip` named it. `--dry-run` prints
-the choice and runs nothing.
+the choice and runs nothing. `-j`/`--jobs <n>` is the core budget the
+steps share (default: every core; see [The scheduler](#the-scheduler)).
 
 ## The scheduler
 
@@ -232,7 +274,8 @@ Kiln module `hamr/test`, the CMake target `hamr::test`).
 - `CHECK`, `REQUIRE`, `WARN` and their `_FALSE` / `_MESSAGE` forms (a
   message streams: `CHECK_MESSAGE(ok, "n = " << n)`), `CHECK_EQ`/`_NE`/`_LT`/
   `_LE`/`_GT`/`_GE` and the `REQUIRE_` ones, `CHECK_THROWS`, `CHECK_THROWS_AS`,
-  `CHECK_NOTHROW` and the `REQUIRE_` ones. A comparison reports both values
+  `CHECK_NOTHROW` and the `REQUIRE_` ones (`REQUIRE_THROWS`, `REQUIRE_THROWS_AS`,
+  `REQUIRE_NOTHROW`). A comparison reports both values
   (with `operator<<` when the type has one).
 - `INFO(...)` and `CAPTURE(x)` add context to the failures after them in the
   same scope, on the same thread; `MESSAGE(...)` records a line; `FAIL(...)`
