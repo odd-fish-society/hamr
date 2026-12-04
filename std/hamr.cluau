@@ -1,5 +1,7 @@
 // require("@hamr"): what a suite uses.
 //
+//     hamr.checks.references(suite, "references", { markers = ..., prefilter = ... })
+//
 //     const hamr = require("@hamr")
 //     const suite = hamr.suite("MyProject", { budgets = { fast = 600 } })
 //     suite:step("unit", { run = { "ctest", "--test-dir", "build" }, timeout = 300, budget = 60 })
@@ -11,6 +13,7 @@ const findings = require("@hamr/findings")
 const json = require("@hamr/json")
 const util = require("@hamr/util")
 const testsLib = require("@hamr/tests")
+const checks = require("@hamr/checks")
 
 export type Suite = types.Suite
 export type SuiteOptions = types.SuiteOptions
@@ -30,12 +33,15 @@ export type Proc = types.Proc
 export type TestsSpec = testsLib.TestsSpec
 export type TestAdapter = testsLib.Adapter
 export type TestCase = testsLib.TestCase
+export type ReferencesSpec = checks.ReferencesSpec
 
 const M = {
 	version = host.version,
 	findings = findings,
 	json = json,
 	util = util,
+	// Checks over the repository's own files (@hamr/checks).
+	checks = checks,
 }
 
 function M.suite(name: string, options: SuiteOptions?): Suite {

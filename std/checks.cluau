@@ -1,0 +1,294 @@
+// Checks a repository runs over its own files, as steps of its suite.
+//
+//     hamr.checks.references(suite, "references", {
+//         markers = function(line: string, path: string): { string } { ... },
+//         prefilter = "PLAN|TODO-",
+//         exempt = "build/reference-guard.exempt.txt",
+//         baseline = "build/reference-sweep.baseline.txt",
+//     })
+//
+// `references`: no tracked file points at material outside the repository
+// (a planning note, a tracker id, a local file). What counts as such a
+// pointer is the repository's rule, `markers`; the check runs it over every
+// line of every tracked file (`git ls-files`), skipping binary files, the
+// exemption file's path prefixes and its `=<line>` lines (allowed anywhere).
+// A file whose count of pointing lines is above its baseline row
+// (`<count><TAB><path>`) is a finding per line; the baseline only shrinks.
+//
+// Its suite variables: `<name>.prune=1` lowers the baseline's counts to
+// what the files hold (and drops the rows of clean files),
+// `<name>.init=1` writes the baseline once, and `<name>.history=<rev>`
+// checks every commit reachable from `rev` instead of the tree (through
+// `git grep -E <prefilter>`, a superset of the markers, then `markers`).
+
+const types = require("@hamr/types")
+const util = require("@hamr/util")
+
+type Suite = types.Suite
+type Context = types.Context
+
+export type ReferencesSpec = {
+	doc: string?,
+	// The markers a line carries (the first is named in the finding).
+	markers: (line: string, path: string) -> { string },
+	// Other findings of a line (a citation that names nothing): messages.
+	lineFindings: ((line: string, path: string) -> { string })?,
+	// A line as the check reads it (a file that cites itself its own way).
+	rewrite: ((line: string, path: string) -> string)?,
+	// Path prefixes skipped and `=<line>` lines allowed: one per line, `#` comments.
+	exempt: string?,
+	// The shrink-only baseline (`<count><TAB><path>`).
+	baseline: string?,
+	// The `git grep -E` pattern the history scan starts from.
+	prefilter: string,
+	// Markers a past commit may carry (a temporary marker the tree forbids
+	// but that points at nothing outside).
+	historyAllowed: { string }?,
+	tier: string?,
+	timeout: number?,
+	budget: number?,
+}
+
+const M = {}
+
+type Rules = { prefixes: { string }, lines: { [string]: boolean } }
+
+local function readRules(root: string, file: string?): Rules {
+	const rules: Rules = { prefixes = {}, lines = {} }
+	if (file == nil) {
+		return rules
+	}
+	const text = host.read(host.join(root, file :: string))
+	if (text == nil) {
+		return rules
+	}
+	for (_, line in util.lines(text :: string)) {
+		const t = util.trim(line)
+		if (t != "" && string.sub(t, 1, 1) != "#") {
+			if (string.sub(t, 1, 1) == "=") {
+				rules.lines[string.sub(t, 2)] = true
+			} else {
+				table.insert(rules.prefixes, t)
+			}
+		}
+	}
+	return rules
+}
+
+local function skipped(rules: Rules, path: string): boolean {
+	for (_, prefix in rules.prefixes) {
+		if (string.sub(path, 1, #prefix) == prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+local function splitNul(text: string): { string } {
+	const out: { string } = {}
+	for (part in string.gmatch(text, "([^%z]*)%z?")) {
+		if (part != "") {
+			table.insert(out, part)
+		}
+	}
+	return out
+}
+
+// One file's findings, `path:line: ...`.
+local function scanText(spec: ReferencesSpec, rules: Rules, path: string, text: string, historic: boolean): { string } {
+	const hits: { string } = {}
+	if (string.find(text, "\0", 1, true)) {
+		return hits
+	}
+	const allowed: { [string]: boolean } = {}
+	if (historic) {
+		for (_, m in spec.historyAllowed || {}) {
+			allowed[m] = true
+		}
+	}
+	let number = 0
+	for (raw in string.gmatch(text .. "\n", "([^\n]*)\n")) {
+		number += 1
+		if (!rules.lines[util.trim(raw)]) {
+			const line = if (spec.rewrite != nil) (spec.rewrite :: (string, string) -> string)(raw, path) else raw
+			for (_, marker in spec.markers(line, path)) {
+				if (!allowed[marker]) {
+					table.insert(hits, `{path}:{number}: points outside the repository ('{marker}')`)
+					break
+				}
+			}
+			if (!historic && spec.lineFindings != nil) {
+				for (_, message in (spec.lineFindings :: (string, string) -> { string })(line, path)) {
+					table.insert(hits, `{path}:{number}: {message}`)
+				}
+			}
+		}
+	}
+	return hits
+}
+
+local function header(name: string): string {
+	return "# The files that still point outside the repository, with their counts\n"
+		.. `# (hamr's {name} check). Shrink-only: --set {name}.prune=1 lowers the counts.\n`
+}
+
+local function checkTree(ctx: Context, name: string, spec: ReferencesSpec) {
+	const root = ctx.root
+	const rules = readRules(root, spec.exempt)
+	const code, listing = host.capture({ "git", "ls-files", "-z" }, root)
+	if (code != 0) {
+		ctx:fail("git ls-files failed: is the suite's root a git checkout?")
+		return
+	}
+	const byFile: { [string]: { string } } = {}
+	const paths: { string } = {}
+	let scanned = 0
+	for (_, path in splitNul(listing)) {
+		if (!skipped(rules, path)) {
+			const text = host.read(host.join(root, path))
+			if (text != nil && !host.isDir(host.join(root, path))) {
+				scanned += 1
+				const hits = scanText(spec, rules, path, text :: string, false)
+				if (#hits > 0) {
+					byFile[path] = hits
+					table.insert(paths, path)
+				}
+			}
+		}
+	}
+	table.sort(paths)
+	const baselineFile = spec.baseline
+	if (ctx.vars[`{name}.init`] == "1") {
+		if (baselineFile == nil || host.exists(host.join(root, baselineFile :: string))) {
+			ctx:fail(`{baselineFile || "no baseline"}: exists - the baseline only shrinks (--set {name}.prune=1)`)
+			return
+		}
+		let out = header(name)
+		for (_, path in paths) {
+			out ..= `{#byFile[path]}\t{path}\n`
+		}
+		host.write(host.join(root, baselineFile :: string), out)
+		ctx:log(`wrote {baselineFile} ({#paths} files)`)
+		return
+	}
+	const baseline: { [string]: number } = {}
+	const baselinePaths: { string } = {}
+	if (baselineFile != nil) {
+		const text = host.read(host.join(root, baselineFile :: string))
+		for (_, line in util.lines(text || "")) {
+			const count, path = string.match(line, "^(%d+)\t(.+)$")
+			if (count != nil && path != nil) {
+				baseline[path :: string] = tonumber(count) :: number
+				table.insert(baselinePaths, path :: string)
+			}
+		}
+	}
+	let total = 0
+	let stale = false
+	for (_, path in paths) {
+		const hits = byFile[path]
+		total += #hits
+		const allowed = baseline[path]
+		if (allowed == nil || #hits > allowed) {
+			for (_, hit in hits) {
+				ctx:finding(name, hit)
+			}
+		} else if (#hits < allowed) {
+			stale = true
+		}
+	}
+	for (_, path in baselinePaths) {
+		if (byFile[path] == nil) {
+			stale = true
+		}
+	}
+	if (stale && ctx.vars[`{name}.prune`] == "1") {
+		let out = header(name)
+		for (_, path in baselinePaths) {
+			if (byFile[path] != nil) {
+				out ..= `{math.min(baseline[path], #byFile[path])}\t{path}\n`
+			}
+		}
+		host.write(host.join(root, baselineFile :: string), out)
+		ctx:log(`pruned {baselineFile}`)
+	} else if (stale) {
+		ctx:finding(name, `{baselineFile}: counts above what the files hold - --set {name}.prune=1`)
+	}
+	ctx:log(`{name}: {scanned} tracked files, {total} outside pointers in {#paths} file(s) ({#baselinePaths} baselined)`)
+}
+
+local function checkHistory(ctx: Context, name: string, spec: ReferencesSpec, rev: string) {
+	const root = ctx.root
+	const rules = readRules(root, spec.exempt)
+	const code, list = host.capture({ "git", "rev-list", rev }, root)
+	if (code != 0) {
+		ctx:fail(`git rev-list {rev} failed`)
+		return
+	}
+	const commits: { string } = {}
+	for (_, c in util.lines(list)) {
+		if (c != "") {
+			table.insert(commits, c)
+		}
+	}
+	const found: { [string]: boolean } = {}
+	const ordered: { string } = {}
+	let i = 1
+	while (i <= #commits) {
+		const argv: { string } = { "git", "grep", "-I", "-n", "--null", "-E", spec.prefilter }
+		for (j = i, math.min(#commits, i + 39)) {
+			table.insert(argv, commits[j])
+		}
+		table.insert(argv, "--")
+		table.insert(argv, ".")
+		const _, out = host.capture(argv, root)
+		for (_, line in util.lines(out)) {
+			// <commit>:<path>\0<line>\0<text>
+			const fields = string.split(line, "\0")
+			if (#fields >= 3) {
+				const colon = string.find(fields[1], ":", 1, true)
+				const path = if (colon != nil) string.sub(fields[1], (colon :: number) + 1) else fields[1]
+				if (!skipped(rules, path) && !rules.lines[util.trim(fields[3])]) {
+					for (_, hit in scanText(spec, rules, path, fields[3], true)) {
+						// A historic line keeps its own number.
+						const message = string.match(hit, "^[^:]*:%d+:(.*)$") || hit
+						const key = `{string.sub(fields[1], 1, 12)} {path}:{fields[2]}:{message}`
+						if (!found[key]) {
+							found[key] = true
+							table.insert(ordered, key)
+						}
+					}
+				}
+			}
+		}
+		i += 40
+	}
+	table.sort(ordered)
+	for (_, f in ordered) {
+		ctx:finding(name, f)
+	}
+	ctx:log(`{name} --history {rev}: {#commits} commit(s), {#ordered} outside pointer(s)`)
+}
+
+// Declares the references check as a step of `suite`.
+function M.references(suite: Suite, name: string, spec: ReferencesSpec) {
+	suite:var(`{name}.prune`, "0")
+	suite:var(`{name}.init`, "0")
+	suite:var(`{name}.history`, "")
+	suite:step(name, {
+		doc = spec.doc || "No tracked file points at material outside the repository.",
+		tier = spec.tier,
+		timeout = spec.timeout || 600,
+		budget = spec.budget || 30,
+		run = function(ctx: Context) {
+			const rev = ctx.vars[`{name}.history`]
+			if (rev != nil && rev != "") {
+				checkHistory(ctx, name, spec, rev :: string)
+			} else {
+				checkTree(ctx, name, spec)
+			}
+		},
+	})
+}
+
+return M
