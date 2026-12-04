@@ -4,6 +4,18 @@ Each release is an annotated tag (`v0.x.0`, or `v0.x.y` for a release of
 fixes only) whose message is the entry below. Versions before 1.0 may change
 the suite API; every entry says whether existing suites need to change.
 
+## Unreleased
+
+hamr uses Luau 0.748 and cluau 0.36.1. The suite API is unchanged.
+
+- The runner is built on Luau 0.748 (it was 0.688) and translates and
+  checks with cluau 0.36.1 (it was 0.35.0), the versions cluau's own
+  runtime uses. `hamr check` keeps Luau's original type solver, as cluau's
+  checker does. A workspace that includes hamr's and has its own `luau`
+  plugin builds the runner against that one, which must be 0.748 or newer.
+- The `luau` wrapper plugin follows Luau's libraries: `luau_common` and
+  `luau_bytecode` are new, `luau_eqsat` is gone (Luau removed it).
+
 ## 0.2.3
 
 A fix. The suite API is unchanged; suites don't need to change.

@@ -16,14 +16,14 @@ workspace "hamr" {
     system_libs = { "dl", "m" },
 }
 
-// Luau 0.688.
+// Luau 0.748.
 dependency "luau" {
     git = "https://github.com/luau-lang/luau.git",
-    commit = "0afee00064945abbeb6e6ef2b87633564c54e176",
+    commit = "3d91c9d5c280c95bfc4be63aac46012cf861d394",
 }
 
-// cluau 0.35.0.
+// cluau 0.36.1.
 dependency "cluau" {
     git = "https://github.com/odd-fish-society/cluau.git",
-    commit = "3d0167612e8ef566191820b3407e94056893dc8f",
+    commit = "98b09589b5f5b2789227b41264125d0ffcd0b1a6",
 }

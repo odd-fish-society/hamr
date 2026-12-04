@@ -1,9 +1,18 @@
 // Luau, the dependency of that name. Its libraries are Luau's own build
-// granularity; hamr uses the VM, the compiler and the analysis.
+// granularity; hamr uses the VM, the compiler and the analysis (and what
+// they need: Config evaluates `.config.luau` files with the compiler and the
+// VM).
 
 plugin "luau" {}
 
 const lu = "dep:luau/"
+
+c_library "luau_common" {
+    sources = glob(lu .. "Common/src/*.cpp"),
+    includes = { lu .. "Common/include" },
+    public_includes = { lu .. "Common/include" },
+    cpp_std = "c++17",
+}
 
 c_library "luau_ast" {
     sources = glob(lu .. "Ast/src/*.cpp"),
@@ -12,10 +21,17 @@ c_library "luau_ast" {
     cpp_std = "c++17",
 }
 
+c_library "luau_bytecode" {
+    sources = glob(lu .. "Bytecode/src/*.cpp"),
+    includes = { lu .. "Bytecode/include", lu .. "Common/include" },
+    public_includes = { lu .. "Bytecode/include", lu .. "Common/include" },
+    cpp_std = "c++17",
+}
+
 c_library "luau_compiler" {
     sources = glob(lu .. "Compiler/src/*.cpp"),
-    includes = { lu .. "Compiler/include", lu .. "Ast/include", lu .. "Common/include" },
-    public_includes = { lu .. "Compiler/include", lu .. "Ast/include", lu .. "Common/include" },
+    includes = { lu .. "Compiler/include", lu .. "Ast/include", lu .. "Bytecode/include", lu .. "Common/include" },
+    public_includes = { lu .. "Compiler/include", lu .. "Ast/include", lu .. "Bytecode/include", lu .. "Common/include" },
     cpp_std = "c++17",
 }
 
@@ -28,26 +44,22 @@ c_library "luau_vm" {
 
 c_library "luau_config" {
     sources = glob(lu .. "Config/src/*.cpp"),
-    includes = { lu .. "Config/include", lu .. "Ast/include", lu .. "Common/include" },
+    includes = {
+        lu .. "Config/include", lu .. "Ast/include", lu .. "Common/include",
+        lu .. "Compiler/include", lu .. "Bytecode/include", lu .. "VM/include",
+    },
     public_includes = { lu .. "Config/include", lu .. "Ast/include", lu .. "Common/include" },
-    cpp_std = "c++17",
-}
-
-c_library "luau_eqsat" {
-    sources = glob(lu .. "EqSat/src/*.cpp"),
-    includes = { lu .. "EqSat/include", lu .. "Common/include" },
-    public_includes = { lu .. "EqSat/include", lu .. "Common/include" },
     cpp_std = "c++17",
 }
 
 c_library "luau_analysis" {
     sources = glob(lu .. "Analysis/src/*.cpp"),
     includes = {
-        lu .. "Analysis/include", lu .. "Ast/include", lu .. "Common/include", lu .. "EqSat/include",
-        lu .. "Config/include", lu .. "Compiler/include", lu .. "VM/include",
+        lu .. "Analysis/include", lu .. "Ast/include", lu .. "Common/include",
+        lu .. "Config/include", lu .. "Compiler/include", lu .. "Bytecode/include", lu .. "VM/include",
     },
     public_includes = {
-        lu .. "Analysis/include", lu .. "Ast/include", lu .. "Common/include", lu .. "EqSat/include",
+        lu .. "Analysis/include", lu .. "Ast/include", lu .. "Common/include",
         lu .. "Config/include",
     },
     cpp_std = "c++17",

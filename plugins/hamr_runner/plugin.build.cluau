@@ -15,7 +15,7 @@ module "runner" {
     deps = { private = {
         "cluau/cluau", "cluau/cluau_check",
         "luau/luau_vm", "luau/luau_compiler", "luau/luau_analysis",
-        "luau/luau_ast", "luau/luau_config", "luau/luau_eqsat",
+        "luau/luau_ast", "luau/luau_config", "luau/luau_bytecode", "luau/luau_common",
     } },
     embed = { name = "hamr_std", files = { glob("../../std/*.cluau"), "../../types/host.d.luau" } },
     flags = flags.flags,
