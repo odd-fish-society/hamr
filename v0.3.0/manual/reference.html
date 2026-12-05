@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference - hamr</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../index.html">hamr docs</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs">
+    <ol id="results" hidden></ol>
+  </div>
+</header>
+<div class="layout">
+  <nav class="side" aria-label="Contents">
+    <h2>Reference</h2>
+    <a href="../manual/reference.html" class="current">Reference</a>
+    <h2>Reference</h2>
+    <a href="../index/types.html">Types</a>
+    <a href="../index/functions.html">Functions</a>
+    <a href="../index/modules.html">Modules</a>
+    <a href="../index/commands.html">Commands</a>
+
+  </nav>
+  <main class="page">
+<article>
+<h1 id="reference">Reference</h1>
+<h1 id="hamr-reference">hamr reference</h1>
+<h2 id="suites">Suites</h2>
+<p>A suite is a cluau module, by convention <code>hamr.cluau</code> at a project's root. It creates a suite, declares its steps and returns it:</p>
+<pre><code>const hamr = require(&quot;@hamr&quot;)
+const suite = hamr.suite(&quot;Name&quot;, { out = &quot;.hamr&quot;, budgets = { fast = 600 }, env = { CI = &quot;1&quot; } })
+...
+return suite</code></pre>
+<div class="table-wrap"><table>
+<tr><th>Option</th><th>Meaning</th></tr>
+<tr><td><code>out</code></td><td>The output directory, relative to the suite (default <code>.hamr</code>). <code>--out</code> overrides it, relative to the current directory.</td></tr>
+<tr><td><code>budgets</code></td><td>Each tier's total wall-time budget in seconds. A run over it is a warning listing the longest steps.</td></tr>
+<tr><td><code>env</code></td><td>Environment variables for every step.</td></tr>
+</table></div>
+<p><code>suite:var(name, default)</code> declares a variable and returns its value: <code>--set name=value</code> overrides the default. A command's argument may name a variable as <code>{name}</code>; a function step reads <code>ctx.vars</code>.</p>
+<p><code>suite:onReport(function(report, runDir) ... end)</code> runs after the report is written, for a suite's own outputs (a findings file in another format, a <code>latest</code> link). A hook that raises an error is reported and does not change the run's exit code.</p>
+<p><code>suite:strays({ &quot;name&quot;, ... })</code> names processes that must not already be running when a run starts (the preflight reports each one it finds). <code>suite:preflight(function(p) ... end)</code> adds a check of its own: <code>p:warn(msg)</code> reports, <code>p:fail(msg)</code> stops the run (<code>--force</code> runs anyway).</p>
+<p>Modules are required by path: <code>require(&quot;./helpers&quot;)</code> (<code>.cluau</code>, then <code>.luau</code>, then <code>helpers/init.cluau</code>), <code>require(&quot;@hamr&quot;)</code> and <code>require(&quot;@hamr/&lt;module&gt;&quot;)</code> for the standard library.</p>
+<h2 id="steps">Steps</h2>
+<p><code>suite:step(name, spec)</code>:</p>
+<div class="table-wrap"><table>
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td><code>run</code></td><td>A command (a list of arguments, run without a shell) or a function <code>(ctx) -&gt; ()</code>.</td></tr>
+<tr><td><code>timeout</code></td><td>Required. Seconds before the step's processes are ended (SIGTERM to the process group, SIGKILL 5 s later).</td></tr>
+<tr><td><code>budget</code></td><td>Required. Seconds the step should take; over it is a warning.</td></tr>
+<tr><td><code>tier</code></td><td><code>fast</code> (default), <code>nightly</code> or <code>manual</code>. <code>--tier nightly</code> runs the fast and nightly steps.</td></tr>
+<tr><td><code>needs</code></td><td>Steps that must pass first, declared earlier. A step whose need failed is <code>blocked</code>.</td></tr>
+<tr><td><code>resources</code></td><td><code>{ exclusive = true }</code> runs alone; <code>cpu = n</code> is its share of <code>-j</code> (default 1); <code>tags = { &quot;ports&quot; }</code> are held by one step at a time.</td></tr>
+<tr><td><code>cwd</code></td><td>Where it runs (default: the suite's directory).</td></tr>
+<tr><td><code>env</code></td><td>Environment variables for this step.</td></tr>
+<tr><td><code>findings</code></td><td>A rule turning what the step did into findings (below).</td></tr>
+<tr><td><code>paths</code></td><td>The source globs the step covers; <code>--changed</code> runs only the steps whose paths changed. A step without <code>paths</code> always runs.</td></tr>
+<tr><td><code>doc</code></td><td>One line saying what the step checks.</td></tr>
+<tr><td><code>meta</code></td><td>Labels of the suite's own (<code>{ app = &quot;sandbox&quot; }</code>), copied into the step's report entry for a report hook.</td></tr>
+</table></div>
+<p>A step's status is <code>pass</code>, <code>fail</code> (an error finding, or a command that exited non-zero), <code>timeout</code>, <code>blocked</code>, <code>skipped</code> (not selected) or <code>interrupted</code>.</p>
+<h3 id="the-context">The context</h3>
+<p>A function step gets a context:</p>
+<div class="table-wrap"><table>
+<tr><th></th><th></th></tr>
+<tr><td><code>ctx:start(argv, options?)</code></td><td>Starts a command in the background and returns a <code>Proc</code>: <code>proc:wait()</code> (its <code>Run</code>), <code>proc:kill()</code>, <code>proc:done()</code>. A process the step leaves running is ended when the step ends (a <code>stray</code> warning).</td></tr>
+<tr><td><code>ctx:sleep(seconds)</code>, <code>ctx:waitUntil(ready, timeout, interval?)</code></td><td>Wait without holding up other steps; <code>waitUntil</code> polls <code>ready()</code> and says whether it held in time.</td></tr>
+<tr><td><code>ctx:run(argv, options?)</code></td><td>Runs a command to its end and returns its <code>Run</code> (<code>code</code>, <code>signal</code>, <code>timedOut</code>, <code>seconds</code>, <code>cpuSeconds</code>, <code>peakRssMB</code>, <code>leftProcesses</code>, <code>log</code>). A non-zero exit is an error finding unless <code>options.allowFail</code>. Options: <code>cwd</code>, <code>env</code>, <code>unset</code> (variables it must not inherit), <code>timeout</code>, <code>log</code> (another file than the step's log).</td></tr>
+<tr><td><code>ctx:step(name, spec)</code></td><td>Starts a sub-step (the step fields; <code>budget</code> and <code>timeout</code> optional). It is scheduled like any step; its name is <code>&lt;step&gt;/&lt;name&gt;</code>; <code>needs</code> may name a sibling.</td></tr>
+<tr><td><code>ctx:wait()</code></td><td>Waits for the sub-steps started so far. A function step also waits for them when it returns.</td></tr>
+<tr><td><code>ctx:finding(kind, message, severity?)</code></td><td><code>severity</code> is <code>error</code> (default) or <code>warning</code>.</td></tr>
+<tr><td><code>ctx:fail(message)</code></td><td>An error finding of kind <code>fail</code>.</td></tr>
+<tr><td><code>ctx:log(text)</code>, <code>ctx:readLog()</code></td><td>The step's log.</td></tr>
+<tr><td><code>ctx.name</code>, <code>ctx.root</code>, <code>ctx.out</code>, <code>ctx.vars</code>, <code>ctx.result</code></td><td>The step's name, the suite's directory, this run's directory, the variables, the result being built.</td></tr>
+</table></div>
+<p>A step's coroutine must not wait inside a coroutine of its own: <code>ctx:run</code> and <code>ctx:wait</code> yield to hamr's loop. cluau code that runs past the step's timeout without yielding raises an error in that step.</p>
+<h3 id="findings-rules">Findings rules</h3>
+<p><code>hamr.findings</code>:</p>
+<div class="table-wrap"><table>
+<tr><th></th><th></th></tr>
+<tr><td><code>exitCode()</code></td><td>The default for a command: a non-zero exit is the finding.</td></tr>
+<tr><td><code>failLines(kind, marker?)</code></td><td>When the command fails, each output line containing <code>marker</code> (default <code>FAIL</code>) is a finding.</td></tr>
+<tr><td><code>logGate({ file?, match, ignore?, kind?, severity? })</code></td><td>After the step, pass or fail, each line of <code>file</code> (default: the step's own output) matching a <code>match</code> pattern and no <code>ignore</code> pattern is a finding. Lua patterns.</td></tr>
+<tr><td><code>junit(file, kind?)</code></td><td>Reads a JUnit XML file: every test case's time goes into the report, each failed case is a finding.</td></tr>
+<tr><td><code>all({ rule, ... })</code></td><td>Every rule.</td></tr>
+</table></div>
+<p>A rule is any function <code>(result, ctx) -&gt; ()</code>. Whatever a rule decides, a command step that exited non-zero fails.</p>
+<p>When a step's process ends, what it started in its process group gets five seconds to finish (an app's crash watcher writing its report). Whatever is still running then is a <code>stray</code> warning, and hamr ends it.</p>
+<h2 id="the-commands">The commands</h2>
+<div class="table-wrap"><table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>hamr run [suite.cluau] [options]</code></td><td>runs a suite (default: the nearest <code>hamr.cluau</code>)</td></tr>
+<tr><td><code>hamr list [suite.cluau]</code></td><td>the suite's steps, their budgets and their recent times</td></tr>
+<tr><td><code>hamr history [suite.cluau] [step]</code></td><td>the recent runs, or one step's trend over them</td></tr>
+<tr><td><code>hamr check [file.cluau ...]</code></td><td>type-checks a suite (or files) under cluau's strict rules; <code>--std</code> checks hamr's own standard library</td></tr>
+<tr><td><code>hamr exec &lt;script.cluau&gt; [args]</code></td><td>runs a cluau script with hamr's modules (a module that returns a function is called with the arguments)</td></tr>
+<tr><td><code>hamr validate &lt;report.json&gt; ...</code></td><td>checks reports against the <code>hamr/1</code> schema</td></tr>
+<tr><td><code>hamr test &lt;binary&gt; [options] [-- args]</code></td><td>runs a test binary's cases side by side (see <a href="#test-cases">Test cases</a>)</td></tr>
+</table></div>
+<h2 id="checks-over-the-repository">Checks over the repository</h2>
+<p><code>hamr.checks.references(suite, name, spec)</code> declares a step checking that no tracked file points at material outside the repository: a planning note, a tracker id, a file kept only locally. What counts as such a pointer is the repository's own rule.</p>
+<div class="table-wrap"><table>
+<tr><th>Field</th><th>Is</th></tr>
+<tr><td><code>markers(line, path)</code></td><td>the markers a line carries (the first is named in its finding)</td></tr>
+<tr><td><code>lineFindings(line, path)</code></td><td>other findings of a line (a citation that names nothing), as messages</td></tr>
+<tr><td><code>rewrite(line, path)</code></td><td>the line as the rule reads it (a file that cites itself its own way)</td></tr>
+<tr><td><code>exempt</code></td><td>a file of path prefixes the check skips and <code>=&lt;line&gt;</code> lines allowed anywhere (<code>#</code> comments)</td></tr>
+<tr><td><code>baseline</code></td><td>the shrink-only baseline, <code>&lt;count&gt;&lt;TAB&gt;&lt;path&gt;</code> per line</td></tr>
+<tr><td><code>prefilter</code></td><td>the <code>git grep -E</code> pattern the history scan starts from</td></tr>
+<tr><td><code>historyAllowed</code></td><td>markers a past commit may carry</td></tr>
+</table></div>
+<p>The step reads every tracked file (<code>git ls-files</code>), skips binary ones, and reports each pointing line of a file whose count is above its baseline row. <code>--set &lt;name&gt;.prune=1</code> lowers the baseline to what the files hold, <code>--set &lt;name&gt;.init=1</code> writes it once, and <code>--set &lt;name&gt;.history=&lt;rev&gt;</code> checks every commit reachable from <code>rev</code> instead of the tree.</p>
+<h2 id="choosing-what-runs">Choosing what runs</h2>
+<p><code>hamr run</code> takes the tier (<code>--tier</code>, default <code>fast</code>; a tier includes the ones below it), or the steps <code>--only &lt;glob&gt;</code> names whatever their tier, minus <code>--skip &lt;glob&gt;</code>. <code>--changed</code> keeps only the steps whose <code>paths</code> match a file changed in the working copy (jj: against <code>@-</code>; git: against <code>HEAD</code>, untracked files included; <code>--since &lt;rev&gt;</code> names another base; the nearest repository around the suite is the one asked). Then whatever a chosen step needs runs too, unless <code>--skip</code> named it. <code>--dry-run</code> prints the choice and runs nothing. <code>-j</code>/<code>--jobs &lt;n&gt;</code> is the core budget the steps share (default: every core; see <a href="#the-scheduler">The scheduler</a>).</p>
+<h2 id="the-scheduler">The scheduler</h2>
+<p>Every step is a coroutine. A step waits by yielding, and hamr's loop resumes it when its process ends or its sub-steps finish. A ready step (its needs passed) starts while its resources fit:</p>
+<ul>
+<li>an <code>exclusive</code> step runs with nothing else; while one is waiting to start, nothing behind it starts, so it is not starved;
+</li>
+<li>the <code>cpu</code> shares of the running steps stay within <code>-j</code> (one step wider than <code>-j</code> still runs, alone);
+</li>
+<li>a tag is held by one step at a time;
+</li>
+<li>a step never waits for its own ancestors: a function step lends its share to its sub-steps.
+</li>
+</ul>
+<p>Ready exclusive steps start first, one after another: each has to drain the machine before it starts, so running them together costs one drain instead of one each. The other ready steps start longest first, by their median time over the recent runs (else their budget), so the long steps start early, which is what shortens the wall time. A sub-step without a budget of its own inherits its parent's priority.</p>
+<h2 id="output">Output</h2>
+<p>Each run writes <code>&lt;out&gt;/runs/&lt;stamp&gt;/</code>:</p>
+<ul>
+<li><code>report.json</code>, with each step's log under <code>logs/</code>;
+</li>
+<li>a copy of the report at <code>&lt;out&gt;/latest.json</code>;
+</li>
+<li>a line appended to <code>&lt;out&gt;/history.jsonl</code> (the newest 500 lines are kept), which <code>list</code>, <code>history</code>, the medians and the regression warnings read.
+</li>
+</ul>
+<p>The newest 20 runs are kept.</p>
+<h3 id="timing-warnings">Timing warnings</h3>
+<p>These never fail a run:</p>
+<ul>
+<li><code>budget</code>: a step took longer than its budget;
+</li>
+<li><code>regression</code>: a step took over twice its budget, or 50 % and 10 s over its median of at least three passing runs;
+</li>
+<li><code>tier_budget</code>: the whole run took longer than the tier's budget. This is only checked when the run selected the whole tier (no <code>--only</code> or <code>--changed</code>).
+</li>
+</ul>
+<h3 id="report-json-schema-hamr-1"><code>report.json</code> (schema <code>hamr/1</code>)</h3>
+<p><code>hamr validate &lt;report.json&gt; ...</code> checks files against the schema, which is <code>std/schema.cluau</code> (<code>require(&quot;@hamr/schema&quot;).validate(value)</code> from a script).</p>
+<div class="table-wrap"><table>
+<tr><th>Field</th><th></th></tr>
+<tr><td><code>schema</code></td><td><code>&quot;hamr/1&quot;</code></td></tr>
+<tr><td><code>suite</code>, <code>tier</code>, <code>args</code>, <code>jobs</code></td><td>What ran.</td></tr>
+<tr><td><code>started</code>, <code>startedUnix</code>, <code>wallSeconds</code></td><td>When it ran and how long it took.</td></tr>
+<tr><td><code>machine</code></td><td><code>hostname</code>, <code>platform</code>, <code>cores</code>, <code>memoryMB</code>.</td></tr>
+<tr><td><code>revision</code></td><td>The jj or git revision, when there is one.</td></tr>
+<tr><td><code>interrupted</code></td><td>Whether Ctrl-C ended the run.</td></tr>
+<tr><td><code>preflight</code></td><td><code>[{ severity, message }]</code>.</td></tr>
+<tr><td><code>steps</code></td><td>Each step, its sub-steps nested in <code>children</code>: <code>name</code>, <code>tier</code>, <code>status</code>, <code>reason</code>, <code>startedAt</code> and <code>endedAt</code> (seconds from the run's start), <code>seconds</code>, <code>queuedSeconds</code> (a step with sub-steps: the part of its time when nothing of it ran, its sub-steps waiting for resources; budgets are held to the rest), <code>cpuSeconds</code>, <code>peakRssMB</code>, <code>budget</code>, <code>timeout</code>, <code>command</code>, <code>log</code>, <code>findings</code>, <code>runs</code>, <code>tests</code> (<code>[{ name, seconds, status }]</code>), <code>children</code>, <code>meta</code>.</td></tr>
+<tr><td><code>findings</code></td><td>Every finding: <code>{ step, kind, message, severity }</code>.</td></tr>
+<tr><td><code>summary</code></td><td><code>steps</code>, <code>passed</code>, <code>failed</code>, <code>timedOut</code>, <code>blocked</code>, <code>skipped</code>, <code>interrupted</code>, <code>errors</code>, <code>warnings</code>, <code>cpuSeconds</code>, <code>overBudget</code>, <code>criticalPath</code>, <code>tierBudget</code>.</td></tr>
+</table></div>
+<p><code>cpuSeconds</code> and <code>peakRssMB</code> come from <code>wait4</code>. They cover a process and the children it waited for; the peak is the largest single process.</p>
+<p>The critical path is the chain of top-level steps that set the wall time. It starts at the step that ended last and goes back through what ended just before each one started: a need, or the step whose resources it waited for.</p>
+<h2 id="test-cases">Test cases</h2>
+<p><code>hamr.tests(suite, name, spec)</code> declares a step that runs a test target's cases side by side. <code>hamr test &lt;binary&gt; [--case &lt;glob&gt;] [--exclude-case &lt;glob&gt;] [--workers &lt;n&gt;] [--timeout &lt;s&gt;] [-- args]</code> does the same for one binary without a suite.</p>
+<ul>
+<li><strong>Batches:</strong> the cases go to worker sub-steps (<code>workers</code>, default half the cores, at most 16) in batches of about <code>batchSeconds</code> (2) by each case's recent median, the longest first. Each batch is a process of its own.
+</li>
+<li><strong>Isolation:</strong> a case that crashes is <code>crashed</code> (the end of its output in the finding), and a case over its timeout (<code>timeout</code>, default 60 s, or the case's own) is ended with its process as <code>timeout</code>. Either way the rest of its batch runs in a new process.
+</li>
+<li><strong>Flaky cases:</strong> a case that fails beside other cases runs once more alone. If it passes alone it is <code>flaky</code>: a warning, never a pass.
+</li>
+<li><strong>Serial cases:</strong> the cases matching <code>serial</code> run alone, after the rest.
+</li>
+<li><strong>Selection:</strong> <code>cases</code> and <code>exclude</code> (globs) and <code>tags</code> (a case with one of them) choose the cases; a case marked skip is reported <code>skipped</code> and not run.
+</li>
+<li><strong>Results:</strong> every case run is in the step's <code>tests</code> (name, status, time, file, line). A failed, crashed or timed-out case is an error finding, a flaky one a warning. Each case's last ten passing times are kept in <code>&lt;out&gt;/cases/&lt;step&gt;.json</code> for its median.
+</li>
+</ul>
+<div class="table-wrap"><table>
+<tr><th>Field</th><th></th></tr>
+<tr><td><code>adapter</code></td><td>The language or framework (default <code>native</code>: hamr's C++ library).</td></tr>
+<tr><td><code>binary</code>, <code>args</code>, <code>env</code>, <code>cwd</code></td><td>The target and how it runs.</td></tr>
+<tr><td><code>workers</code>, <code>workerCpu</code></td><td>Worker processes, and the <code>cpu</code> share each takes.</td></tr>
+<tr><td><code>timeout</code>, <code>batchSeconds</code></td><td>Per case, and a batch's length.</td></tr>
+<tr><td><code>budget</code>, <code>stepTimeout</code></td><td>The whole step's.</td></tr>
+<tr><td><code>serial</code>, <code>cases</code>, <code>tags</code>, <code>exclude</code>, <code>rerun</code></td><td>As above (<code>rerun = false</code>: no alone re-run).</td></tr>
+<tr><td><code>tier</code>, <code>needs</code>, <code>paths</code>, <code>meta</code>, <code>doc</code>, <code>resources</code></td><td>As for any step.</td></tr>
+</table></div>
+<h3 id="adapters">Adapters</h3>
+<p>An adapter is a cluau table: <code>name</code>, <code>discover(ctx, target, dir)</code> (the cases), <code>prepare(ctx, target, batch, dir, index)</code> (the command a batch runs, and the files it reports through), and <code>read(invocation)</code> (what the batch has done so far: the cases started, the ones finished with their results, the one in progress). <code>hamr.registerTestAdapter(adapter)</code> makes one available; <code>adapter = &quot;&lt;name&gt;&quot;</code> also loads <code>@hamr/test_&lt;name&gt;</code>.</p>
+<h3 id="hamr-s-c-library-hamr-test-h">hamr's C++ library: <code>hamr/test.h</code></h3>
+<p>One header, C++17, the standard library only (<code>include/hamr/test.h</code>; the Kiln module <code>hamr/test</code>, the CMake target <code>hamr::test</code>).</p>
+<ul>
+<li><code>TEST_CASE(&quot;name&quot;)</code>, with decorators: <code>* hamr::test::timeout(s)</code>, <code>* hamr::test::skip()</code>, <code>* hamr::test::tags(&quot;...&quot;)</code>.
+</li>
+<li><code>CHECK</code>, <code>REQUIRE</code>, <code>WARN</code> and their <code>_FALSE</code> / <code>_MESSAGE</code> forms (a message streams: <code>CHECK_MESSAGE(ok, &quot;n = &quot; &lt;&lt; n)</code>), <code>CHECK_EQ</code>/<code>_NE</code>/<code>_LT</code>/ <code>_LE</code>/<code>_GT</code>/<code>_GE</code> and the <code>REQUIRE_</code> ones, <code>CHECK_THROWS</code>, <code>CHECK_THROWS_AS</code>, <code>CHECK_NOTHROW</code> and the <code>REQUIRE_</code> ones (<code>REQUIRE_THROWS</code>, <code>REQUIRE_THROWS_AS</code>, <code>REQUIRE_NOTHROW</code>). A comparison reports both values (with <code>operator&lt;&lt;</code> when the type has one).
+</li>
+<li><code>INFO(...)</code> and <code>CAPTURE(x)</code> add context to the failures after them in the same scope, on the same thread; <code>MESSAGE(...)</code> records a line; <code>FAIL(...)</code> fails and ends the case, <code>FAIL_CHECK(...)</code> fails and goes on.
+</li>
+<li>Checks may run on any of a case's threads. A REQUIRE belongs on the case's own thread, since its failure ends the case: on another, use CHECK.
+</li>
+<li>Case names must be unique; a binary with two cases of one name refuses to run and names both.
+</li>
+<li><code>hamr::test::Approx(x)</code> (<code>.epsilon(e)</code>, <code>.scale(s)</code>).
+</li>
+<li><code>SUBCASE(&quot;name&quot;)</code>: the case runs once per leaf subcase.
+</li>
+<li>A REQUIRE that fails ends its case by throwing; in a build without exceptions it reports the case and ends the process (exit code 3), and hamr runs the rest of the batch in a new one.
+</li>
+<li><code>#define HAMR_TEST_MAIN</code> before the include gives the default <code>main</code>; a custom one calls <code>hamr::test::Run(argc, argv)</code>.
+</li>
+<li>The binary on its own: <code>--case &lt;glob&gt;</code>, <code>--exclude &lt;glob&gt;</code>, <code>--list</code>, <code>--no-skip</code>, <code>--quiet</code>. hamr drives it with <code>--list-json &lt;file&gt;</code> and <code>--run &lt;file&gt; --events &lt;file&gt;</code> (JSON lines: <code>case-start</code>, <code>failure</code>, <code>message</code>, <code>case-end</code>).
+</li>
+</ul>
+<h2 id="the-host-api">The host API</h2>
+<p><code>host</code> is a global (declared in <code>types/host.d.luau</code>). The standard library wraps it; suites may call it directly:</p>
+<ul>
+<li>processes: <code>spawn</code>, <code>poll</code>, <code>kill</code>, <code>running</code>, <code>interrupted</code>, <code>capture</code>, <code>freePort</code>;
+</li>
+<li>files: <code>read</code>, <code>write</code>, <code>append</code>, <code>exists</code>, <code>isDir</code>, <code>mkdir</code>, <code>remove</code>, <code>copy</code>, <code>list</code>, <code>glob</code>, <code>globMatch</code>, <code>stat</code>;
+</li>
+<li>paths: <code>cwd</code>, <code>absolute</code>, <code>relative</code>, <code>join</code>, <code>parent</code>, <code>basename</code>, <code>symlink</code>;
+</li>
+<li>JSON: <code>jsonEncode</code>, <code>jsonDecode</code>, <code>jsonMark</code>;
+</li>
+<li>the machine: <code>cores</code>, <code>memory</code>, <code>diskFreeMB</code>, <code>processes</code>, <code>getenv</code>, <code>hostname</code>, <code>platform</code>, <code>pid</code>, <code>executable</code>;
+</li>
+<li>time and the terminal: <code>now</code>, <code>monotonic</code>, <code>isoTime</code>, <code>sleep</code>, <code>isTty</code>, <code>terminalWidth</code>, <code>stdout</code>, <code>stderr</code>, <code>setDeadline</code> (the runner's);
+</li>
+<li>modules and checking: <code>require</code>, <code>check</code>, <code>stdModules</code>, <code>resolve</code>.
+</li>
+</ul>
+<p>Globs: <code>*</code> and <code>?</code> stay inside a path segment, <code>**</code> crosses segments, and <code>**/</code> also matches no segment.</p>
+<p><code>hamr --std-dir &lt;dir&gt;</code> loads the standard library from <code>&lt;dir&gt;</code> (and <code>&lt;dir&gt;/../types/host.d.luau</code>) instead of the embedded copy, for working on the library without rebuilding.</p>
+</article>
+    <footer class="foot">hamr documentation · 234 entries</footer>
+  </main>
+</div>
+<script>window.DOC_ROOT = "../";</script>
+<script src="../search.js"></script>
+</body>
+</html>

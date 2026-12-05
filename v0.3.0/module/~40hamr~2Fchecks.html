@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@hamr/checks - hamr</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../index.html">hamr docs</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs">
+    <ol id="results" hidden></ol>
+  </div>
+</header>
+<div class="layout">
+  <nav class="side" aria-label="Contents">
+    <h2>Reference</h2>
+    <a href="../manual/reference.html">Reference</a>
+    <h2>Reference</h2>
+    <a href="../index/types.html">Types</a>
+    <a href="../index/functions.html">Functions</a>
+    <a href="../index/modules.html">Modules</a>
+    <a href="../index/commands.html">Commands</a>
+
+  </nav>
+  <main class="page">
+<article>
+<h1 id="hamr-checks">@hamr/checks</h1>
+<p><em>Module</em></p>
+<p>Checks a repository runs over its own files, as steps of its suite.</p>
+<p>hamr.checks.references(suite, &quot;references&quot;, { markers = function(line: string, path: string): { string } { ... }, prefilter = &quot;PLAN|TODO-&quot;, exempt = &quot;build/reference-guard.exempt.txt&quot;, baseline = &quot;build/reference-sweep.baseline.txt&quot;, })</p>
+<p><code>references</code>: no tracked file points at material outside the repository (a planning note, a tracker id, a local file). What counts as such a pointer is the repository's rule, <code>markers</code>; the check runs it over every line of every tracked file (<code>git ls-files</code>), skipping binary files, the exemption file's path prefixes and its <code>=&lt;line&gt;</code> lines (allowed anywhere). A file whose count of pointing lines is above its baseline row (<code>&lt;count&gt;&lt;TAB&gt;&lt;path&gt;</code>) is a finding per line; the baseline only shrinks.</p>
+<p>Its suite variables: <code>&lt;name&gt;.prune=1</code> lowers the baseline's counts to what the files hold (and drops the rows of clean files), <code>&lt;name&gt;.init=1</code> writes the baseline once, and <code>&lt;name&gt;.history=&lt;rev&gt;</code> checks every commit reachable from <code>rev</code> instead of the tree (through <code>git grep -E &lt;prefilter&gt;</code>, a superset of the markers, then <code>markers</code>).</p>
+<h2 id="functions">Functions</h2>
+<div class="table-wrap"><table>
+<tr><th>Name</th><th>Description</th></tr>
+<tr><td><a href="../export/~40hamr~2Fchecks.references.html">references</a></td><td>Declares the references check as a step of <code>suite</code>.</td></tr>
+</table></div>
+</article>
+    <footer class="foot">hamr documentation · 234 entries</footer>
+  </main>
+</div>
+<script>window.DOC_ROOT = "../";</script>
+<script src="../search.js"></script>
+</body>
+</html>

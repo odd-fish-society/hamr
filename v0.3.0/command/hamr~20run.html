@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hamr run - hamr</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../index.html">hamr docs</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs">
+    <ol id="results" hidden></ol>
+  </div>
+</header>
+<div class="layout">
+  <nav class="side" aria-label="Contents">
+    <h2>Reference</h2>
+    <a href="../manual/reference.html">Reference</a>
+    <h2>Reference</h2>
+    <a href="../index/types.html">Types</a>
+    <a href="../index/functions.html">Functions</a>
+    <a href="../index/modules.html">Modules</a>
+    <a href="../index/commands.html">Commands</a>
+
+  </nav>
+  <main class="page">
+<article>
+<h1 id="hamr-run">hamr run</h1>
+<p><em>Command</em></p>
+<pre><code>hamr run [suite.cluau] [options]</code></pre>
+<p>run a suite (default: the nearest hamr.cluau)</p>
+<h2 id="options">Options</h2>
+<div class="table-wrap"><table>
+<tr><th>Option</th><th>Description</th></tr>
+<tr><td><a href="../option/hamr~20run.--tier.html">--tier fast|nightly|manual</a></td><td>the steps of that tier and the tiers below it (default fast)</td></tr>
+<tr><td><a href="../option/hamr~20run.--only.html">--only &lt;glob&gt;</a></td><td>only the matching steps (and what they need); repeatable</td></tr>
+<tr><td><a href="../option/hamr~20run.--skip.html">--skip &lt;glob&gt;</a></td><td>not the matching steps; what needs them still runs; repeatable</td></tr>
+<tr><td><a href="../option/hamr~20run.--changed.html">--changed</a></td><td>only the steps whose paths changed in the working copy</td></tr>
+<tr><td><a href="../option/hamr~20run.--since.html">--since &lt;rev&gt;</a></td><td>like --changed, against &lt;rev&gt;</td></tr>
+<tr><td><a href="../option/hamr~20run.--jobs.html">-j, --jobs &lt;n&gt;</a></td><td>the core budget (default: every core)</td></tr>
+<tr><td><a href="../option/hamr~20run.--set.html">--set &lt;name&gt;=&lt;value&gt;</a></td><td>a suite variable; repeatable</td></tr>
+<tr><td><a href="../option/hamr~20run.--out.html">--out &lt;dir&gt;</a></td><td>the output directory (default: the suite's, else .hamr)</td></tr>
+<tr><td><a href="../option/hamr~20run.--force.html">--force</a></td><td>run even when the preflight fails</td></tr>
+<tr><td><a href="../option/hamr~20run.--dry-run.html">--dry-run</a></td><td>list what would run (and why the rest would not), run nothing</td></tr>
+<tr><td><a href="../option/hamr~20run.--quiet.html">--quiet</a></td><td>no live lines, only the table</td></tr>
+</table></div>
+</article>
+    <footer class="foot">hamr documentation · 234 entries</footer>
+  </main>
+</div>
+<script>window.DOC_ROOT = "../";</script>
+<script src="../search.js"></script>
+</body>
+</html>

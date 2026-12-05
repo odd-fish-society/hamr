@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@hamr/findings - hamr</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../index.html">hamr docs</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs">
+    <ol id="results" hidden></ol>
+  </div>
+</header>
+<div class="layout">
+  <nav class="side" aria-label="Contents">
+    <h2>Reference</h2>
+    <a href="../manual/reference.html">Reference</a>
+    <h2>Reference</h2>
+    <a href="../index/types.html">Types</a>
+    <a href="../index/functions.html">Functions</a>
+    <a href="../index/modules.html">Modules</a>
+    <a href="../index/commands.html">Commands</a>
+
+  </nav>
+  <main class="page">
+<article>
+<h1 id="hamr-findings">@hamr/findings</h1>
+<p><em>Module</em></p>
+<p>Findings rules: how what a step did becomes findings.</p>
+<p>A rule runs after the step's work, inside the step. Whatever a rule decides, a command that exited non-zero still fails its step.</p>
+<h2 id="functions">Functions</h2>
+<div class="table-wrap"><table>
+<tr><th>Name</th><th>Description</th></tr>
+<tr><td><a href="../export/~40hamr~2Ffindings.exitCode.html">exitCode</a></td><td>The default: a non-zero exit is the finding.</td></tr>
+<tr><td><a href="../export/~40hamr~2Ffindings.failLines.html">failLines</a></td><td>When the command fails, every line of its output containing <code>marker</code> (plain text, default &quot;FAIL&quot;) is a finding of <code>kind</code>.</td></tr>
+<tr><td><a href="../export/~40hamr~2Ffindings.logGate.html">logGate</a></td><td>Scans a log file the step's program wrote, pass or fail.</td></tr>
+<tr><td><a href="../export/~40hamr~2Ffindings.readJUnit.html">readJUnit</a></td><td>The test cases of a JUnit XML file (what <code>ctest --output-junit</code> and most test frameworks' JUnit reporters write), with their times.</td></tr>
+<tr><td><a href="../export/~40hamr~2Ffindings.junit.html">junit</a></td><td>Reads the JUnit file the step wrote: every case's time goes into the report, every failed case is a finding.</td></tr>
+<tr><td><a href="../export/~40hamr~2Ffindings.all.html">all</a></td><td>Runs every rule.</td></tr>
+</table></div>
+</article>
+    <footer class="foot">hamr documentation · 234 entries</footer>
+  </main>
+</div>
+<script>window.DOC_ROOT = "../";</script>
+<script src="../search.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@hamr/report - hamr</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../index.html">hamr docs</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs">
+    <ol id="results" hidden></ol>
+  </div>
+</header>
+<div class="layout">
+  <nav class="side" aria-label="Contents">
+    <h2>Reference</h2>
+    <a href="../manual/reference.html">Reference</a>
+    <h2>Reference</h2>
+    <a href="../index/types.html">Types</a>
+    <a href="../index/functions.html">Functions</a>
+    <a href="../index/modules.html">Modules</a>
+    <a href="../index/commands.html">Commands</a>
+
+  </nav>
+  <main class="page">
+<article>
+<h1 id="hamr-report">@hamr/report</h1>
+<p><em>Module</em></p>
+<p>The report (schema hamr/1), the run history, the budget warnings and the end-of-run table.</p>
+<h2 id="functions">Functions</h2>
+<div class="table-wrap"><table>
+<tr><th>Name</th><th>Description</th></tr>
+<tr><td><a href="../export/~40hamr~2Freport.flatten.html">flatten</a></td><td></td></tr>
+<tr><td><a href="../export/~40hamr~2Freport.activeSeconds.html">activeSeconds</a></td><td>What a step's budget is held to: its time less what its sub-steps spent queued for resources.</td></tr>
+<tr><td><a href="../export/~40hamr~2Freport.readHistory.html">readHistory</a></td><td></td></tr>
+<tr><td><a href="../export/~40hamr~2Freport.medians.html">medians</a></td><td>Each step's median time over the passing runs in the history.</td></tr>
+<tr><td><a href="../export/~40hamr~2Freport.budgetWarnings.html">budgetWarnings</a></td><td>Timing warnings: over budget, a regression against the median, and the tier over its total.</td></tr>
+<tr><td><a href="../export/~40hamr~2Freport.criticalPath.html">criticalPath</a></td><td>The chain of top-level steps that set the wall time: from the step that ended last, back through what ended just before each started (a need, or the step whose resources it waited for).</td></tr>
+<tr><td><a href="../export/~40hamr~2Freport.build.html">build</a></td><td></td></tr>
+<tr><td><a href="../export/~40hamr~2Freport.write.html">write</a></td><td>Writes the run's report, the latest copy and the history line, and keeps the newest runs only.</td></tr>
+<tr><td><a href="../export/~40hamr~2Freport.printTable.html">printTable</a></td><td></td></tr>
+<tr><td><a href="../export/~40hamr~2Freport.printFindings.html">printFindings</a></td><td></td></tr>
+</table></div>
+</article>
+    <footer class="foot">hamr documentation · 234 entries</footer>
+  </main>
+</div>
+<script>window.DOC_ROOT = "../";</script>
+<script src="../search.js"></script>
+</body>
+</html>

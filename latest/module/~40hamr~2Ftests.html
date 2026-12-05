@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@hamr/tests - hamr</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../index.html">hamr docs</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs">
+    <ol id="results" hidden></ol>
+  </div>
+</header>
+<div class="layout">
+  <nav class="side" aria-label="Contents">
+    <h2>Reference</h2>
+    <a href="../manual/reference.html">Reference</a>
+    <h2>Reference</h2>
+    <a href="../index/types.html">Types</a>
+    <a href="../index/functions.html">Functions</a>
+    <a href="../index/modules.html">Modules</a>
+    <a href="../index/commands.html">Commands</a>
+
+  </nav>
+  <main class="page">
+<article>
+<h1 id="hamr-tests">@hamr/tests</h1>
+<p><em>Module</em></p>
+<p>Test cases: a step whose cases an adapter lists and runs.</p>
+<p>The cases go to worker sub-steps in batches, each batch a process of its own: a case that crashes or hangs costs that case, and the rest of its batch runs again in a new process. A case that fails beside others is run once more alone; if it passes then, it is reported flaky (shared state), never passed.</p>
+<p>The core knows no language. An adapter (<code>@hamr/test_&lt;name&gt;</code>, or one a suite registers) says how to list a target's cases, how to start a batch of them, and how to read what a batch has done so far.</p>
+<h2 id="functions">Functions</h2>
+<div class="table-wrap"><table>
+<tr><th>Name</th><th>Description</th></tr>
+<tr><td><a href="../export/~40hamr~2Ftests.register.html">register</a></td><td></td></tr>
+<tr><td><a href="../export/~40hamr~2Ftests.declare.html">declare</a></td><td>Declares the step.</td></tr>
+</table></div>
+</article>
+    <footer class="foot">hamr documentation · 234 entries</footer>
+  </main>
+</div>
+<script>window.DOC_ROOT = "../";</script>
+<script src="../search.js"></script>
+</body>
+</html>

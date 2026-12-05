@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>host - hamr</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../index.html">hamr docs</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs">
+    <ol id="results" hidden></ol>
+  </div>
+</header>
+<div class="layout">
+  <nav class="side" aria-label="Contents">
+    <h2>Reference</h2>
+    <a href="../manual/reference.html">Reference</a>
+    <h2>Reference</h2>
+    <a href="../index/types.html">Types</a>
+    <a href="../index/functions.html">Functions</a>
+    <a href="../index/modules.html">Modules</a>
+    <a href="../index/commands.html">Commands</a>
+
+  </nav>
+  <main class="page">
+<article>
+<h1 id="host">host</h1>
+<p><em>Module</em></p>
+<p><em>No description yet.</em></p>
+<h2 id="functions">Functions</h2>
+<div class="table-wrap"><table>
+<tr><th>Name</th><th>Description</th></tr>
+<tr><td><a href="../export/host.version.html">version</a></td><td></td></tr>
+<tr><td><a href="../export/host.spawn.html">spawn</a></td><td>Processes: each child in its own process group, its output in <code>log</code>.</td></tr>
+<tr><td><a href="../export/host.poll.html">poll</a></td><td></td></tr>
+<tr><td><a href="../export/host.kill.html">kill</a></td><td></td></tr>
+<tr><td><a href="../export/host.running.html">running</a></td><td></td></tr>
+<tr><td><a href="../export/host.interrupted.html">interrupted</a></td><td></td></tr>
+<tr><td><a href="../export/host.capture.html">capture</a></td><td></td></tr>
+<tr><td><a href="../export/host.freePort.html">freePort</a></td><td>A port nothing listens on now (&quot;udp&quot; or &quot;tcp&quot; on 127.0.0.1), below the system's ephemeral range (no outgoing socket can take it) and never one this process handed out before.</td></tr>
+<tr><td><a href="../export/host.read.html">read</a></td><td>Files and paths.</td></tr>
+<tr><td><a href="../export/host.write.html">write</a></td><td></td></tr>
+<tr><td><a href="../export/host.append.html">append</a></td><td></td></tr>
+<tr><td><a href="../export/host.exists.html">exists</a></td><td></td></tr>
+<tr><td><a href="../export/host.isDir.html">isDir</a></td><td></td></tr>
+<tr><td><a href="../export/host.mkdir.html">mkdir</a></td><td></td></tr>
+<tr><td><a href="../export/host.remove.html">remove</a></td><td></td></tr>
+<tr><td><a href="../export/host.copy.html">copy</a></td><td></td></tr>
+<tr><td><a href="../export/host.list.html">list</a></td><td></td></tr>
+<tr><td><a href="../export/host.glob.html">glob</a></td><td></td></tr>
+<tr><td><a href="../export/host.globMatch.html">globMatch</a></td><td></td></tr>
+<tr><td><a href="../export/host.stat.html">stat</a></td><td></td></tr>
+<tr><td><a href="../export/host.cwd.html">cwd</a></td><td></td></tr>
+<tr><td><a href="../export/host.absolute.html">absolute</a></td><td></td></tr>
+<tr><td><a href="../export/host.relative.html">relative</a></td><td></td></tr>
+<tr><td><a href="../export/host.join.html">join</a></td><td></td></tr>
+<tr><td><a href="../export/host.parent.html">parent</a></td><td></td></tr>
+<tr><td><a href="../export/host.basename.html">basename</a></td><td></td></tr>
+<tr><td><a href="../export/host.symlink.html">symlink</a></td><td></td></tr>
+<tr><td><a href="../export/host.jsonEncode.html">jsonEncode</a></td><td>JSON.</td></tr>
+<tr><td><a href="../export/host.jsonDecode.html">jsonDecode</a></td><td></td></tr>
+<tr><td><a href="../export/host.jsonMark.html">jsonMark</a></td><td></td></tr>
+<tr><td><a href="../export/host.cores.html">cores</a></td><td>The machine.</td></tr>
+<tr><td><a href="../export/host.memory.html">memory</a></td><td></td></tr>
+<tr><td><a href="../export/host.diskFreeMB.html">diskFreeMB</a></td><td></td></tr>
+<tr><td><a href="../export/host.processes.html">processes</a></td><td></td></tr>
+<tr><td><a href="../export/host.getenv.html">getenv</a></td><td></td></tr>
+<tr><td><a href="../export/host.hostname.html">hostname</a></td><td></td></tr>
+<tr><td><a href="../export/host.platform.html">platform</a></td><td></td></tr>
+<tr><td><a href="../export/host.now.html">now</a></td><td></td></tr>
+<tr><td><a href="../export/host.monotonic.html">monotonic</a></td><td></td></tr>
+<tr><td><a href="../export/host.isoTime.html">isoTime</a></td><td></td></tr>
+<tr><td><a href="../export/host.isTty.html">isTty</a></td><td></td></tr>
+<tr><td><a href="../export/host.terminalWidth.html">terminalWidth</a></td><td></td></tr>
+<tr><td><a href="../export/host.stdout.html">stdout</a></td><td></td></tr>
+<tr><td><a href="../export/host.stderr.html">stderr</a></td><td></td></tr>
+<tr><td><a href="../export/host.sleep.html">sleep</a></td><td></td></tr>
+<tr><td><a href="../export/host.pid.html">pid</a></td><td></td></tr>
+<tr><td><a href="../export/host.executable.html">executable</a></td><td></td></tr>
+<tr><td><a href="../export/host.setDeadline.html">setDeadline</a></td><td>The running step's deadline (monotonic seconds; 0 = none).</td></tr>
+<tr><td><a href="../export/host.require.html">require</a></td><td>Modules and the type checker.</td></tr>
+<tr><td><a href="../export/host.check.html">check</a></td><td></td></tr>
+<tr><td><a href="../export/host.stdModules.html">stdModules</a></td><td></td></tr>
+<tr><td><a href="../export/host.resolve.html">resolve</a></td><td></td></tr>
+</table></div>
+</article>
+    <footer class="foot">hamr documentation · 234 entries</footer>
+  </main>
+</div>
+<script>window.DOC_ROOT = "../";</script>
+<script src="../search.js"></script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Functions - hamr</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../index.html">hamr docs</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs">
+    <ol id="results" hidden></ol>
+  </div>
+</header>
+<div class="layout">
+  <nav class="side" aria-label="Contents">
+    <h2>Reference</h2>
+    <a href="../manual/reference.html">Reference</a>
+    <h2>Reference</h2>
+    <a href="../index/types.html">Types</a>
+    <a href="../index/functions.html" class="current">Functions</a>
+    <a href="../index/modules.html">Modules</a>
+    <a href="../index/commands.html">Commands</a>
+
+  </nav>
+  <main class="page">
+<article>
+<h1 id="functions">Functions</h1>
+<h2 id="functions-1">Functions</h2>
+<div class="table-wrap"><table>
+<tr><th>Name</th><th>Description</th></tr>
+<tr><td><a href="../function/hamr~3A~3Atest~3A~3ACases.html">hamr::test::Cases</a></td><td>The cases, in registration order (the order of their files' inclusion).</td></tr>
+<tr><td><a href="../function/hamr~3A~3Atest~3A~3ARun.html">hamr::test::Run</a></td><td>Runs the binary's cases as the arguments say; the process's exit code: 0 when every case run passed, 1 when one failed, 2 for a usage error.</td></tr>
+<tr><td><a href="../function/hamr~3A~3Atest~3A~3AToString.html">hamr::test::ToString</a></td><td>How a value reads in a failure (&quot;{?}&quot; when it has no operator&lt;&lt;).</td></tr>
+<tr><td><a href="../function/hamr~3A~3Atest~3A~3Aoperator~21~3D.html">hamr::test::operator!=</a></td><td></td></tr>
+<tr><td><a href="../function/hamr~3A~3Atest~3A~3Aoperator~2A.html">hamr::test::operator*</a></td><td></td></tr>
+<tr><td><a href="../function/hamr~3A~3Atest~3A~3Aoperator~3C.html">hamr::test::operator&lt;</a></td><td></td></tr>
+<tr><td><a href="../function/hamr~3A~3Atest~3A~3Aoperator~3C~3D.html">hamr::test::operator&lt;=</a></td><td></td></tr>
+<tr><td><a href="../function/hamr~3A~3Atest~3A~3Aoperator~3D~3D.html">hamr::test::operator==</a></td><td></td></tr>
+<tr><td><a href="../function/hamr~3A~3Atest~3A~3Aoperator~3E.html">hamr::test::operator&gt;</a></td><td></td></tr>
+<tr><td><a href="../function/hamr~3A~3Atest~3A~3Aoperator~3E~3D.html">hamr::test::operator&gt;=</a></td><td></td></tr>
+<tr><td><a href="../function/main.html">main</a></td><td></td></tr>
+</table></div>
+<h2 id="macros">Macros</h2>
+<div class="table-wrap"><table>
+<tr><th>Name</th><th>Description</th></tr>
+<tr><td><a href="../macro/CAPTURE.html">CAPTURE</a></td><td>Context printed with a failure later in the same scope.</td></tr>
+<tr><td><a href="../macro/CHECK_THROWS_AS.html">CHECK_THROWS_AS</a></td><td>Throws an exception of <code>type</code> (another exception is a failure too).</td></tr>
+<tr><td><a href="../macro/FAIL.html">FAIL</a></td><td>A failure that ends the case, and one that does not.</td></tr>
+<tr><td><a href="../macro/FAIL_CHECK.html">FAIL_CHECK</a></td><td>A failure that ends the case, and one that does not.</td></tr>
+<tr><td><a href="../macro/INFO.html">INFO</a></td><td>Context printed with a failure later in the same scope.</td></tr>
+<tr><td><a href="../macro/MESSAGE.html">MESSAGE</a></td><td>A message recorded with the case, not a failure.</td></tr>
+<tr><td><a href="../macro/REQUIRE_THROWS_AS.html">REQUIRE_THROWS_AS</a></td><td>Throws an exception of <code>type</code> (another exception is a failure too).</td></tr>
+<tr><td><a href="../macro/SUBCASE.html">SUBCASE</a></td><td>A part of a case run on its own: the case runs once per leaf subcase.</td></tr>
+<tr><td><a href="../macro/TEST_CASE.html">TEST_CASE</a></td><td>A test case: TEST_CASE(&quot;name&quot;) or TEST_CASE(&quot;name&quot; * hamr::test::timeout(5) * hamr::test::skip()).</td></tr>
+</table></div>
+<h2 id="constants">Constants</h2>
+<div class="table-wrap"><table>
+<tr><th>Name</th><th>Description</th></tr>
+<tr><td><a href="../constant/hamr~3A~3Atest~3A~3AkUsage.html">hamr::test::kUsage</a></td><td></td></tr>
+</table></div>
+</article>
+    <footer class="foot">hamr documentation · 234 entries</footer>
+  </main>
+</div>
+<script>window.DOC_ROOT = "../";</script>
+<script src="../search.js"></script>
+</body>
+</html>
